@@ -3,11 +3,11 @@
 ## Product contract
 
 - A creator can publish both traditional posts and standalone custom pages.
-- Every blog has a stable path URL: `/@username`.
+- Each Yukou account has a unique username and a canonical blog path: `/@username`.
 - Visibility states are `public`, `unlisted`, and `private`.
-- Public blogs may appear in Discover. Unlisted blogs are reachable only by their direct URL and must not be indexed or recommended. Private blogs are owner-only.
-- Comments are enabled by default, with per-blog controls, moderation, reporting, and rate limits required before launch.
-- A blog can use the Visual Builder or Code Editor. These are separate authoring modes over shared publishing and asset services.
+- Public blogs may appear in Discover. Unlisted and private blog content is not exposed through public Data API policies; unlisted-link resolution needs a trusted resolver before it can be advertised as available.
+- Comments are enabled by default. New comments enter moderation as pending; blog owners can approve or reject them.
+- A blog can use the Visual Builder or Code Editor. Both share publishing and asset services.
 - Discovery Theme and Website Theme are independent settings.
 
 ## Application areas
@@ -21,18 +21,21 @@
 7. Template library
 8. Account and privacy settings
 
-## Suggested data model
+## Shared backend
 
-Core tables to design and migrate after the correct Supabase project and identity model are confirmed:
+Yukou uses the existing Hrmnx KiKi Supabase project and its Supabase Auth identities. Yukou-specific tables use the `yukou_` prefix and reference `auth.users.id`. Existing KiKi, Clear, Nemawashi, HOSHI, OCO and other service tables are not reused as Yukou content tables.
 
-- `yukou_profiles`: Yukou-specific username and public profile, linked to the verified Nemawashi identity.
-- `yukou_blogs`: owner, slug, title, description, visibility, publication state, and theme references.
-- `yukou_blog_pages`: custom pages and page paths.
-- `yukou_blog_posts`: post content, publication state, author, and timestamps.
-- `yukou_blog_themes`: website and discovery theme settings.
-- `yukou_templates`: versioned, reviewed starter templates.
-- `yukou_blog_assets`: metadata and ownership for uploaded assets.
-- `yukou_comments`: blog/post/page comments, moderation state, and parent thread.
+## Applied Phase 1 data model
+
+- `yukou_profiles`: Yukou username and public profile linked to the shared auth identity.
+- `yukou_blogs`: owner, title, visibility, publication state, template, Website Theme, Discovery Theme, and comment setting.
+- `yukou_templates`: versionable starter-template metadata and configuration; six initial templates are seeded.
+- `yukou_blog_pages`: custom pages, page paths, Visual/Code editor mode, block content, and source HTML/CSS/JS.
+- `yukou_blog_posts`: traditional posts, slugs, excerpts, content, cover art and publication state.
+- `yukou_comments`: comments on posts/pages, author identity and moderation status.
+
+## Planned later data model
+
 - `yukou_characters`: OC profiles and custom attributes.
 - `yukou_universes`: fictional worlds and collections.
 - `yukou_character_relationships`: typed relationships between characters.
@@ -41,15 +44,24 @@ Core tables to design and migrate after the correct Supabase project and identit
 - `yukou_playlists`: references to Clear playlist IDs; do not duplicate Clear audio or playlist ownership data.
 - `yukou_follows` and `yukou_bookmarks`: community relationships and saved content.
 
-## Identity and Supabase
+## Access model
 
-Nemawashi is the intended identity provider. Do not assume that a Nemawashi session is automatically a Supabase Auth session. Before enabling database access from a browser, establish the trusted token exchange/verification contract and how the user's stable ID maps to database authorization. Never trust a client-supplied user ID or editable profile metadata for ownership.
+- Every Yukou table has RLS enabled.
+- Public readers can read only public, published blogs and their published pages/posts.
+- Owners can manage their own blogs and content.
+- Unlisted/private content is owner-only through direct Data API access until a trusted unlisted-link resolver is implemented.
+- Public comments must be approved and attached to published content on public blogs.
+- Authors can edit only their pending comments; blog owners moderate comments.
+- Explicit table grants accompany RLS because new public-schema tables may not be exposed automatically.
+- RLS is not a substitute for application-level abuse controls; comment rate limits, reporting and moderation UI are still required.
 
-The connected Supabase workspace currently exposes a project named `KiKi`. Yukou has not been authorized to share that project's production database, so no database schema or project settings are changed in Phase 1. Confirm the intended project and identity bridge before creating migrations.
+## Identity
+
+Nemawashi is the intended account experience. The shared KiKi project already uses Supabase Auth identities and profile IDs linked to `auth.users`; Yukou therefore keys ownership to that same stable UUID. Never trust a client-supplied user ID or editable profile metadata for ownership.
 
 ## Blog rendering security
 
-User HTML/CSS/JavaScript must not execute inside the authenticated Yukou application origin. The production renderer should use a separate origin and a restrictive sandbox. Do not pass session cookies, access tokens, local storage, or privileged APIs into user content. Start with a conservative CSP and explicitly allow only required capabilities. Review uploads, embeds, links, and custom scripts before enabling public publishing.
+User HTML/CSS/JavaScript is stored as source only. It must not execute inside the authenticated Yukou application origin. The production renderer should use a separate origin and a restrictive sandbox. Do not pass session cookies, access tokens, local storage, or privileged APIs into user content. Start with a conservative CSP and explicitly allow only required capabilities.
 
 ## Clear integration
 
@@ -57,4 +69,4 @@ Store references to Clear playlist/track identifiers and request playback throug
 
 ## Phase 1 boundary
 
-The current repository is a frontend foundation and architecture draft. Authentication, database writes, publishing, comments, and live discovery are intentionally not represented as working features yet.
+The frontend shell and core database foundation are in place. Authentication UX, profile onboarding, blog creation/publishing APIs, visual/code editors, unlisted-link resolution, public renderer, comments UI, and live discovery are not yet implemented.
