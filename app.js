@@ -25,7 +25,7 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>node.classList.remove("visible"),3200);
 }
-function showView(name, updateHash=true) {
+function showView(name, updateHash=true, selectedTemplate="") {
   const target=$("#view-"+name);
   if(!target)return;
   $$(".page-view").forEach(view=>view.classList.toggle("active-view",view===target));
@@ -36,7 +36,7 @@ function showView(name, updateHash=true) {
   $("#mobile-menu")?.setAttribute("aria-expanded","false");
   if(updateHash && location.hash!=="#"+name)history.replaceState(null,"","#"+name);
   window.scrollTo({top:0,behavior:"smooth"});
-  if(name==="my-blog")renderStudio();
+  if(name==="my-blog")renderStudio(selectedTemplate);
   if(name==="templates")renderTemplates();
   if(name==="home"||name==="discover")loadDiscoverFeed();
 }
@@ -92,7 +92,7 @@ function renderTemplates() {
   templates.forEach(item=>{
     const card=templateCard(item);
     const button=document.createElement("button"); button.className="template-select"; button.innerHTML='Use this template <svg class="icon"><use href="#i-arrow"/></svg>';
-    button.addEventListener("click",()=>{showView("my-blog");renderStudio(item.template_key);});
+    button.addEventListener("click",()=>showView("my-blog",true,item.template_key));
     card.append(button);gallery.append(card);
   });
 }
@@ -138,7 +138,7 @@ function renderBlogCreation(host,selectedKey=""){
  if(error){btn.disabled=false;msg.textContent=error.message;return;}
  const starter=mode==="code"?"<main class=\"welcome\">\n<h1>"+escapeHTML(title)+"</h1>\n<p>"+escapeHTML(description||"Welcome to my website.")+"</p>\n</main>":"";
  const {error:pe}=await supabase.from("yukou_blog_pages").insert({blog_id:newBlog.id,path:"/",title:"Home",page_kind:"home",editor_mode:mode==="code"?"code":"visual",content:{blocks:[{type:"hero",title,text:description||"Welcome to my little corner of the internet."}]},source_html:mode==="code"?starter:null,source_css:mode==="code"?"body{font-family:Arial,sans-serif;margin:0;padding:3rem;background:#fff;color:#171717}.welcome{max-width:760px;margin:auto}":null,source_js:"",publication_status:"draft",sort_order:0});
- if(pe){msg.textContent="Your website was created, but its homepage needs a retry: "+pe.message;btn.disabled=false;return;}blog=newBlog;await renderDashboard(host);toast(mode==="code"?"Your blank code website is ready.":"Your template website is ready.");});
+ if(pe){msg.textContent="Your website was created, but its homepage needs a retry: "+pe.message;btn.disabled=false;return;}blog=newBlog;host.replaceChildren();await renderDashboard(host);toast(mode==="code"?"Your blank code website is ready.":"Your template website is ready.");});
  panel.append(form);host.append(panel);
 }function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function makeWebsiteDocument(page,chosen){
@@ -163,7 +163,7 @@ async function renderDashboard(host){
  const panel=document.createElement("section");panel.className="blog-dashboard";panel.innerHTML='<div class="blog-dashboard-top"><div><p class="eyebrow">YOUR WEBSITE</p><h2></h2><p class="dashboard-url"></p></div><span class="draft-pill"></span></div><div class="dashboard-template"><div class="dashboard-template-art"></div><div><strong></strong><p></p></div></div><div class="dashboard-actions"><button class="button button-dark" id="publish-blog" type="button"></button><button class="button button-light" id="open-preview" type="button">Preview website</button><button class="button button-light" id="toggle-editor-mode" type="button"></button></div><p class="dashboard-note">Your website stays private until you publish it. Preview runs in an isolated frame.</p><div id="website-editor"></div>';
  const chosen=templates.find(t=>t.id===blog.template_id);$("h2",panel).textContent=blog.title;$(".dashboard-url",panel).textContent="/@"+profile.username;$(".draft-pill",panel).textContent=blog.publication_status==="published"?"Published":"Private draft";$(".dashboard-template-art",panel).textContent=chosen?.name||(page?.editor_mode==="code"?"HTML / CSS / JS":"Your design");$(".dashboard-template-art",panel).style.background=chosen?.preview_color||"#eee8f0";$(".dashboard-template strong",panel).textContent=chosen?.name||(page?.editor_mode==="code"?"Custom code":"Custom design");$(".dashboard-template p",panel).textContent=chosen?.description||(page?.editor_mode==="code"?"A website built from your own source.":"Your website template");
  const publish=$("#publish-blog",panel);publish.textContent=blog.publication_status==="published"?"Make website private":"Publish website";publish.addEventListener("click",()=>setPublication(blog.publication_status!=="published"));$("#open-preview",panel).addEventListener("click",()=>showWebsitePreview(page||{editor_mode:"visual"},chosen));
- const toggle=$("#toggle-editor-mode",panel);toggle.textContent=page?.editor_mode==="code"?"Switch to template editor":"Switch to code editor";toggle.addEventListener("click",async()=>{const {error}=await supabase.from("yukou_blog_pages").update({editor_mode:page?.editor_mode==="code"?"visual":"code"}).eq("id",page.id);if(error){toast(error.message);return;}await renderDashboard(host);});
+ const toggle=$("#toggle-editor-mode",panel);toggle.textContent=page?.editor_mode==="code"?"Switch to template editor":"Switch to code editor";toggle.addEventListener("click",async()=>{const {error}=await supabase.from("yukou_blog_pages").update({editor_mode:page?.editor_mode==="code"?"visual":"code"}).eq("id",page.id);if(error){toast(error.message);return;}host.replaceChildren();await renderDashboard(host);});
  const editor=$("#website-editor",panel);if(!page){editor.textContent="Your homepage is missing. Refresh or contact support.";host.append(panel);return;}
  if(page.editor_mode==="code"){
   editor.innerHTML='<section class="editor-panel"><h3>Code editor</h3><p>Edit your homepage HTML, CSS and JavaScript. Preview your changes before saving or publishing.</p><div class="editor-fields"><div class="code-field code-html"><label for="source-html">HTML</label><textarea id="source-html" spellcheck="false"></textarea></div><div class="code-field"><label for="source-css">CSS</label><textarea id="source-css" spellcheck="false"></textarea></div><div class="code-field"><label for="source-js">JavaScript</label><textarea id="source-js" spellcheck="false"></textarea></div></div><div class="editor-actions"><button class="button button-dark" id="save-source" type="button">Save code</button><button class="button button-light" id="preview-source" type="button">Preview changes</button></div><p class="form-message" id="editor-message" role="status"></p></section>';
