@@ -65,3 +65,14 @@ input,textarea,.code-field textarea{border:1.5px solid #000!important;border-rad
 .preview-dialog iframe{width:100%;height:calc(100% - 56px);border:0}
 @media(max-width:820px){.editor-workspace,.visual-editor-workspace{grid-template-columns:1fr}.live-preview-pane{min-height:340px}.live-preview-pane iframe{min-height:300px}.branding-fields{grid-template-columns:1fr}}
 @media(max-width:560px){.login-button{width:42px;height:42px;min-width:42px}.account-profile-editor{padding:14px}.live-preview-heading{align-items:flex-start;gap:8px;flex-direction:column}}
+
+
+/* Keep the Yukou application itself strictly black and white. Blog previews remain creator-controlled. */
+body,.app-shell,.main-content,.page-view,.site-header,.home-view,.placeholder-view{background:#fff!important;color:#000!important}
+body p,body small,body label,body a,body h1,body h2,body h3,body h4,body span,body strong,body em,body li,.welcome-subtitle,.feed-byline,.feed-copy p,.suggestion-copy small,.template-card>p,.page-footer,.studio-loading,.dashboard-note,.branding-panel p,.live-preview-heading span,.form-message,.auth-copy,.empty-state p{color:#000!important}
+.site-header,.home-section-heading,.page-footer,.suggestion-art,.template-art,.template-card,.blog-feed-card,.suggestion-card,.studio-gate,.setup-panel,.blog-dashboard,.editor-panel,.branding-panel,.empty-state,.auth-card,.preview-dialog,.live-preview-pane{border-color:#000!important}
+.suggestion-art,.template-art,.dashboard-template-art,.feed-tag,.art-journal,.art-code,.art-world,.draft-pill,.template-card,.suggestion-card,.blog-feed-card,.studio-gate,.setup-panel,.blog-dashboard,.editor-panel,.branding-panel,.empty-state{background:#fff!important}
+.button-dark,.auth-submit,.auth-signout{background:#000!important;color:#fff!important;border-color:#000!important}
+.button-light,.template-select,.creation-mode,.creation-template-option,.header-search{background:#fff!important;color:#000!important;border-color:#000!important}
+.feed-avatar{background:#fff!important;color:#000!important;border-color:#000!important}
+.account-profile-editor{background:#fff!important;border-color:#000!important}
