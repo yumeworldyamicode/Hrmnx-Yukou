@@ -6,7 +6,7 @@ const supabase = createClient(
 );
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-let user = null, profile = null, blog = null, templates = [];
+let user = null, profile = null, blog = null, templates = [], platformBranding = {}, isPlatformAdmin = false;
 let toastTimer;
 const fallbackTemplates = [
   ["soft-journal","Soft Journal","A gentle personal journal with a welcoming homepage and readable entries.","Personal","#e9e1ed",{layout:"journal",mood:"soft",accent:"lilac"}],
@@ -42,11 +42,13 @@ function showView(name, updateHash=true, selectedTemplate="") {
   window.scrollTo({top:0,behavior:"smooth"});
   if(name==="my-blog")renderStudio(selectedTemplate);
   if(name==="templates")renderTemplates();
+  if(name==="settings")renderPlatformSettings();
   if(name==="home"||name==="discover")loadDiscoverFeed();
   if(name==="discover")$("#discover-search")?.focus();
 }
 function updateAccount() {
   const display=profile?.display_name||profile?.username||user?.email?.split("@")[0]||"Your space";
+  const adminLink=$("#platform-settings-link");if(adminLink)adminLink.hidden=!isPlatformAdmin;
   const accountButton=$("#account-button");
   if(accountButton){
     if(user){accountButton.classList.add("has-account");accountButton.innerHTML=profile?.avatar_url?'<img class="account-avatar-image" src="'+escapeHTML(profile.avatar_url)+'" alt="">':'<svg class="icon"><use href="#i-user"/></svg>';accountButton.setAttribute("aria-label","Open account and profile settings");accountButton.title=display;}
@@ -104,6 +106,56 @@ async function saveProfile(){
   }catch(error){message.textContent=error.code==="23505"?"That username is already taken.":error.message||"Your profile could not be saved.";}
   finally{button.disabled=false;}
 }
+
+async function loadPlatformBranding(){
+  const {data}=await supabase.from("yukou_platform_settings").select("logo_url,favicon_url").eq("id",1).maybeSingle();
+  platformBranding=data||{};
+  const brand=$("#platform-brand");
+  if(brand){
+    brand.innerHTML=platformBranding.logo_url
+      ? '<img class="platform-logo" src="'+escapeHTML(platformBranding.logo_url)+'" alt="Yukou">'
+      : '<span class="brand-word">Yukou</span>';
+  }
+  let favicon=$("#platform-favicon");
+  if(!favicon){favicon=document.createElement("link");favicon.id="platform-favicon";favicon.rel="icon";document.head.append(favicon);}
+  if(platformBranding.favicon_url)favicon.href=platformBranding.favicon_url;
+}
+async function renderPlatformSettings(){
+  const host=$("#platform-branding-content");if(!host)return;
+  host.replaceChildren();
+  if(!user){host.innerHTML='<div class="empty-state"><h2>Sign in to continue.</h2><p>Platform branding is only available to authorized administrators.</p></div>';return;}
+  if(!isPlatformAdmin){host.innerHTML='<div class="empty-state"><h2>Administrator access required.</h2><p>This area is reserved for Yukou platform administrators.</p></div>';return;}
+  const panel=document.createElement("section");panel.className="platform-branding-panel";
+  panel.innerHTML='<h2>Yukou identity</h2><p>These assets appear across the Yukou platform and in browser tabs. They do not change individual blog branding.</p><div class="platform-branding-preview"><span>Header preview</span><div id="platform-logo-preview"></div></div><label for="platform-logo-file">Platform logo</label><input id="platform-logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"><label for="platform-favicon-file">Platform favicon</label><input id="platform-favicon-file" type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,image/vnd.microsoft.icon,image/svg+xml"><p class="form-message" id="platform-branding-message" role="status"></p><button class="button button-dark" id="save-platform-branding" type="button">Save platform branding</button>';
+  host.append(panel);
+  const preview=$("#platform-logo-preview",panel);
+  preview.innerHTML=platformBranding.logo_url?'<img class="platform-logo" src="'+escapeHTML(platformBranding.logo_url)+'" alt="Yukou">':'<strong>Yukou</strong>';
+  $("#save-platform-branding",panel).addEventListener("click",async()=>{
+    const button=$("#save-platform-branding",panel),message=$("#platform-branding-message",panel);
+    button.disabled=true;message.textContent="Uploading platform assets…";
+    try{
+      const branding={...platformBranding};
+      for(const [input,key,max,types] of [
+        ["platform-logo-file","logo_url",5,["image/png","image/jpeg","image/webp","image/svg+xml"]],
+        ["platform-favicon-file","favicon_url",1,["image/png","image/x-icon","image/vnd.microsoft.icon","image/svg+xml"]]
+      ]){
+        const file=$("#"+input,panel).files?.[0];if(!file)continue;
+        if(!types.includes(file.type)||file.size>max*1024*1024)throw new Error(key==="logo_url"?"Choose a PNG, JPG, WebP or SVG logo under 5 MB.":"Choose a PNG, ICO or SVG favicon under 1 MB.");
+        const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"img";
+        const path="platform/branding/"+key+"."+ext;
+        const {error}=await supabase.storage.from("website-assets").upload(path,file,{upsert:true,contentType:file.type});
+        if(error)throw error;
+        branding[key]=supabase.storage.from("website-assets").getPublicUrl(path).data.publicUrl;
+      }
+      const {error}=await supabase.from("yukou_platform_settings").upsert({id:1,...branding,updated_at:new Date().toISOString()},{onConflict:"id"});
+      if(error)throw error;
+      platformBranding=branding;await loadPlatformBranding();message.textContent="Yukou's platform branding has been saved.";toast("Platform branding updated.");
+      preview.innerHTML=branding.logo_url?'<img class="platform-logo" src="'+escapeHTML(branding.logo_url)+'" alt="Yukou">':'<strong>Yukou</strong>';
+    }catch(error){message.textContent=error.message||"The platform branding could not be saved.";}
+    finally{button.disabled=false;}
+  });
+}
+
 async function loadTemplates() {
   const {data,error}=await supabase.from("yukou_templates").select("id,template_key,name,description,category,preview_color,config").eq("is_published",true).order("name");
   templates=[...(data||[]),...fallbackTemplates.filter(item=>!(data||[]).some(saved=>saved.template_key===item.template_key))];
@@ -118,8 +170,11 @@ async function refreshAccount() {
     const b=await supabase.from("yukou_blogs").select("id,owner_id,title,description,visibility,publication_status,template_id,website_theme").eq("owner_id",user.id).maybeSingle();
     blog=b.data||null;
   }
+  const adminCheck=user?await supabase.from("yukou_platform_admins").select("user_id").eq("user_id",user.id).maybeSingle():{data:null};
+  isPlatformAdmin=!!adminCheck.data;
   updateAccount();
   if($("#view-my-blog").classList.contains("active-view"))renderStudio();
+  if($("#view-settings").classList.contains("active-view"))renderPlatformSettings();
 }
 function templateCard(item) {
   const card=document.createElement("article");
@@ -344,6 +399,7 @@ function wireUI() {
   });
 }
 wireUI();
+await loadPlatformBranding();
 await loadTemplates();
 await refreshAccount();
 await loadDiscoverFeed();

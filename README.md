@@ -54,3 +54,13 @@ Open `index.html` directly in a browser, or serve the repository with any static
 - Render user-authored code in an isolated environment, separate from the authenticated application origin.
 - Keep unlisted content out of discovery and search indexes.
 - Public embeds must respect Clear permissions.
+
+
+## Platform branding administration
+
+- Yukou's own header logo and browser favicon are managed separately from each blog's branding.
+- Apply `20261219170000_yukou_platform_branding.sql` in the shared Supabase project's SQL Editor.
+- To grant the first platform administrator, find the account's Auth user UUID in **Authentication → Users**, then run:
+  `insert into public.yukou_platform_admins (user_id) values ('YOUR-AUTH-USER-UUID');`
+- Once that membership is added, sign in to Yukou and open **Settings** in the top navigation. The platform branding panel uploads the logo and favicon to the public `website-assets` bucket.
+- The admin membership table and its RLS policies control who can change platform branding; ordinary blog owners cannot edit these platform-wide settings.
