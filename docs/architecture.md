@@ -80,4 +80,4 @@ The shared KiKi database foundation and core tables are in place.
 - Publishing and unpublishing are explicit owner actions; publication updates the home page and blog visibility.
 - Public `/@username` rendering reads only published public content through RLS.
 
-The full visual builder, code editor, custom page management, post editor, unlisted-link resolver, isolated custom-code renderer, comments UI, and live discovery remain later milestones. Static hosting must be configured with a route fallback for direct `/@username` requests.
+The full visual builder, code editor, custom page management, post editor, unlisted-link resolver, isolated custom-code renderer, comments UI, and live discovery remain later milestones. A `404.html` fallback is included for GitHub Pages so direct `/@username` requests can boot the app; custom hosting should provide an equivalent fallback/rewrite.
