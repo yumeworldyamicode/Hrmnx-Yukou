@@ -48,6 +48,7 @@ function showView(name, updateHash=true, selectedTemplate="") {
 }
 function updateAccount() {
   const display=profile?.display_name||profile?.username||user?.email?.split("@")[0]||"Your space";
+  const adminLink=$("#platform-settings-link");if(adminLink)adminLink.hidden=!isPlatformAdmin;
   const accountButton=$("#account-button");
   if(accountButton){
     if(user){accountButton.classList.add("has-account");accountButton.innerHTML=profile?.avatar_url?'<img class="account-avatar-image" src="'+escapeHTML(profile.avatar_url)+'" alt="">':'<svg class="icon"><use href="#i-user"/></svg>';accountButton.setAttribute("aria-label","Open account and profile settings");accountButton.title=display;}
