@@ -33,3 +33,11 @@ The Phase 1 database foundation is live. OC/universe/story relationships, Clear 
 - For the Hrmnx-branded sender, configure custom SMTP in the shared project and set the SMTP sender name to `Hrmnx Entertainment`. The HTML templates in `email-templates/` are ready to paste into the Magic Link and Confirm Signup template fields.
 - See [email delivery setup](../docs/email-delivery.md) for SPF, DKIM, DMARC, and link-tracking guidance. These are hosted Auth settings and must be applied in Supabase; a repository commit does not change them.
 - The first website is private and a draft. Public publishing is a separate explicit owner action.
+
+
+## OC Studio and Blog Studio milestone
+
+- OC Studio provides owner-scoped universes, character profiles, universe membership, and character relationships. New work defaults to private.
+- Public visibility is available as an explicit choice; unlisted work is not included in public discovery.
+- Blog Studio includes a post manager for creating, editing, saving drafts, and publishing posts in the existing blog. Published posts appear below the homepage on a public blog.
+- The template gallery has original visual previews and adds Field Notes, Tiny Museum, Night Library, and Postcard Club as original Yukou template concepts.
