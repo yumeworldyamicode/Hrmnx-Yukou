@@ -175,6 +175,7 @@ async function refreshAccount() {
   isPlatformAdmin=!!adminCheck.data;
   updateAccount();
   if($("#view-my-blog").classList.contains("active-view"))renderStudio();
+  if($("#view-characters").classList.contains("active-view"))renderOCStudio();
   if($("#view-settings").classList.contains("active-view"))renderPlatformSettings();
 }
 function templateCard(item) {
@@ -184,7 +185,7 @@ function templateCard(item) {
   const previews={
     "poem-doll":'<div class="preview-poem"><b>little poems</b><span>an archive of words</span><i></i><i></i></div>',
     "lace-picnic":'<div class="preview-lace"><b>my diary</b><span>────────────</span><section><i></i><i></i><i></i></section><small>notes & memories</small></div>',
-    "decoden-dream":'<div class="preview-deco"><b>hello, world!</b><section><i>♡</i><i>✿</i><i>☆</i></section><span>little favourites</span></div>',
+    "decoden-dream":'<div class="preview-deco"><b>hello, world!</b><section><i></i><i></i><i></i></section><span>little favourites</span></div>',
     "aioi-archive":'<div class="preview-aioi"><b>index / 01</b><section><i></i><i></i><i></i></section><span>journal · archive · links</span></div>',
     "soft-journal":'<div class="preview-journal"><b>dear diary</b><span>today, and other things</span><i></i><i></i></div>',
     "independent-web":'<div class="preview-web"><b>WELCOME!</b><section><i></i><i></i><i></i></section><span>links / guestbook / about</span></div>',
