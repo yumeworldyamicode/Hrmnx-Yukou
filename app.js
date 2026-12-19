@@ -25,7 +25,7 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>node.classList.remove("visible"),3200);
 }
-function showView(name, updateHash=true) {
+function showView(name, updateHash=true, selectedTemplate="") {
   const target=$("#view-"+name);
   if(!target)return;
   $$(".page-view").forEach(view=>view.classList.toggle("active-view",view===target));
@@ -36,8 +36,10 @@ function showView(name, updateHash=true) {
   $("#mobile-menu")?.setAttribute("aria-expanded","false");
   if(updateHash && location.hash!=="#"+name)history.replaceState(null,"","#"+name);
   window.scrollTo({top:0,behavior:"smooth"});
-  if(name==="my-blog")renderStudio();
+  if(name==="my-blog")renderStudio(selectedTemplate);
   if(name==="templates")renderTemplates();
+  if(name==="home"||name==="discover")loadDiscoverFeed();
+  if(name==="discover")$("#discover-search")?.focus();
 }
 function updateAccount() {
   const display=profile?.display_name||profile?.username||user?.email?.split("@")[0]||"Your space";
@@ -66,7 +68,7 @@ async function refreshAccount() {
   if(user) {
     const p=await supabase.from("yukou_profiles").select("user_id,username,display_name,bio").eq("user_id",user.id).maybeSingle();
     profile=p.data||null;
-    const b=await supabase.from("yukou_blogs").select("id,owner_id,title,description,visibility,publication_status,template_id").eq("owner_id",user.id).maybeSingle();
+    const b=await supabase.from("yukou_blogs").select("id,owner_id,title,description,visibility,publication_status,template_id,website_theme").eq("owner_id",user.id).maybeSingle();
     blog=b.data||null;
   }
   updateAccount();
@@ -90,8 +92,8 @@ function renderTemplates() {
   gallery.replaceChildren();
   templates.forEach(item=>{
     const card=templateCard(item);
-    const button=document.createElement("button"); button.className="template-select"; button.textContent="Use this template →";
-    button.addEventListener("click",()=>{showView("my-blog");renderStudio(item.template_key);});
+    const button=document.createElement("button"); button.className="template-select"; button.innerHTML='Use this template <svg class="icon"><use href="#i-arrow"/></svg>';
+    button.addEventListener("click",()=>showView("my-blog",true,item.template_key));
     card.append(button);gallery.append(card);
   });
 }
@@ -126,58 +128,57 @@ function renderProfileSetup(host) {
   });
   panel.append(form);host.append(panel);
 }
-function renderBlogCreation(host,selectedKey="") {
-  const panel=document.createElement("section");panel.className="setup-panel blog-create-panel";
-  panel.innerHTML='<p class="eyebrow">YOUR FIRST WEBSITE</p><h2>What should your corner look like?</h2><p>Choose a starting point. You can change the design and content later.</p>';
-  const form=document.createElement("form");form.className="setup-form";
-  form.innerHTML='<label for="blog-title">Website title</label><input id="blog-title" name="title" maxlength="120" placeholder="A little corner of the internet" required><label>Choose a template</label><div class="creation-templates" id="creation-templates"></div><label for="blog-description">A short description <span>(optional)</span></label><textarea id="blog-description" name="description" rows="2" maxlength="240" placeholder="A few words about your website…"></textarea><div class="privacy-note"><strong>Private draft by default</strong><span>Your website will not be public until you choose to publish it.</span></div><button class="button button-dark" type="submit">Create my website →</button><p class="form-message" role="status"></p>';
-  const choices=$("#creation-templates",form);
-  templates.forEach(item=>{
-    const label=document.createElement("label");label.className="creation-template-option";
-    const radio=document.createElement("input");radio.type="radio";radio.name="template_key";radio.value=item.template_key;radio.required=true;
-    radio.checked=item.template_key===selectedKey||(!selectedKey&&item.template_key==="soft-journal");
-    const card=templateCard(item);label.append(radio,card);
-    radio.addEventListener("change",()=>$$(".creation-template-option",choices).forEach(node=>node.classList.toggle("chosen",node===label)));
-    if(radio.checked)label.classList.add("chosen");choices.append(label);
-  });
-  form.addEventListener("submit",async event=>{
-    event.preventDefault();const values=new FormData(form),title=String(values.get("title")).trim(),description=String(values.get("description")).trim();
-    const chosen=templates.find(item=>item.template_key===values.get("template_key"));
-    const button=$("button[type=submit]",form),message=$(".form-message",form);
-    button.disabled=true;message.textContent="Creating your private draft…";
-    const {data:newBlog,error}=await supabase.from("yukou_blogs").insert({
-      owner_id:user.id,title,description,visibility:"private",publication_status:"draft",template_id:chosen?.id||null,
-      website_theme:chosen?.config||{},discovery_theme:{layout:"card",accent:chosen?.config?.accent||"lilac"},comments_enabled:true
-    }).select("id,owner_id,title,description,visibility,publication_status,template_id").single();
-    if(error){button.disabled=false;message.textContent=error.message;return;}
-    const {error:pageError}=await supabase.from("yukou_blog_pages").insert({
-      blog_id:newBlog.id,path:"/",title:"Home",page_kind:"home",editor_mode:"visual",
-      content:{blocks:[{type:"hero",title,text:description||"Welcome to my little corner of the internet."}]},
-      publication_status:"draft",sort_order:0
-    });
-    if(pageError)console.error("Yukou home page creation:",pageError.message);
-    blog=newBlog;renderStudio();toast(pageError?"Your draft was created; the home page needs a retry.":"Your private draft website is ready.");
-  });
-  panel.append(form);host.append(panel);
+function renderBlogCreation(host,selectedKey=""){
+ const panel=document.createElement("section");panel.className="setup-panel blog-create-panel";panel.innerHTML='<p class="eyebrow">YOUR FIRST WEBSITE</p><h2>How would you like to make it?</h2><p>Start with a ready-made design, or build a blank page with your own HTML, CSS and JavaScript. Preview before publishing.</p>';
+ const form=document.createElement("form");form.className="setup-form";form.innerHTML='<label for="blog-title">Website title</label><input id="blog-title" name="title" maxlength="120" placeholder="A little corner of the internet" required><label for="blog-description">A short description <span>(optional)</span></label><textarea id="blog-description" name="description" rows="2" maxlength="240" placeholder="A few words about your website…"></textarea><div class="creation-mode-tabs"><button class="creation-mode selected" type="button" data-mode="template"><svg class="icon"><use href="#i-template"/></svg><span><strong>Use a template</strong><small>Choose a design and customize its content.</small></span></button><button class="creation-mode" type="button" data-mode="code"><svg class="icon"><use href="#i-code"/></svg><span><strong>Write your own code</strong><small>Start with a blank HTML, CSS and JS editor.</small></span></button></div><div id="creation-template-wrap"><label>Choose a template</label><div class="creation-templates" id="creation-templates"></div></div><div class="privacy-note"><strong>Private draft by default</strong><span>Your website stays private until you choose to publish it.</span></div><button class="button button-dark" type="submit">Create my website</button><p class="form-message" role="status"></p>';
+ let mode="template";const choices=$("#creation-templates",form),wrap=$("#creation-template-wrap",form);
+ templates.forEach(item=>{const label=document.createElement("label");label.className="creation-template-option";const radio=document.createElement("input");radio.type="radio";radio.name="template_key";radio.value=item.template_key;radio.checked=item.template_key===selectedKey||(!selectedKey&&item.template_key==="soft-journal");label.append(radio,templateCard(item));radio.addEventListener("change",()=>$$(".creation-template-option",choices).forEach(n=>n.classList.toggle("chosen",n===label)));if(radio.checked)label.classList.add("chosen");choices.append(label);});
+ $$("[data-mode]",form).forEach(btn=>btn.addEventListener("click",()=>{mode=btn.dataset.mode;$$("[data-mode]",form).forEach(n=>n.classList.toggle("selected",n===btn));wrap.hidden=mode!=="template";form.querySelector('button[type="submit"]').textContent=mode==="code"?"Create blank website":"Create my website";}));
+ form.addEventListener("submit",async e=>{e.preventDefault();const v=new FormData(form),title=String(v.get("title")).trim(),description=String(v.get("description")).trim(),chosen=mode==="template"?templates.find(t=>t.template_key===v.get("template_key")):null,btn=$('button[type="submit"]',form),msg=$(".form-message",form);btn.disabled=true;msg.textContent="Creating your private draft…";
+ const {data:newBlog,error}=await supabase.from("yukou_blogs").insert({owner_id:user.id,title,description,visibility:"private",publication_status:"draft",template_id:chosen?.id||null,website_theme:chosen?.config||{mode:"code"},discovery_theme:{layout:"card",accent:chosen?.config?.accent||"ink"},comments_enabled:true}).select("id,owner_id,title,description,visibility,publication_status,template_id,website_theme").single();
+ if(error){btn.disabled=false;msg.textContent=error.message;return;}
+ const starter=mode==="code"?"<main class=\"welcome\">\n<h1>"+escapeHTML(title)+"</h1>\n<p>"+escapeHTML(description||"Welcome to my website.")+"</p>\n</main>":"";
+ const {error:pe}=await supabase.from("yukou_blog_pages").insert({blog_id:newBlog.id,path:"/",title:"Home",page_kind:"home",editor_mode:mode==="code"?"code":"visual",content:{blocks:[{type:"hero",title,text:description||"Welcome to my little corner of the internet."}]},source_html:mode==="code"?starter:null,source_css:mode==="code"?"body{font-family:Arial,sans-serif;margin:0;padding:3rem;background:#fff;color:#171717}.welcome{max-width:760px;margin:auto}":null,source_js:"",publication_status:"draft",sort_order:0});
+ if(pe){msg.textContent="Your website was created, but its homepage needs a retry: "+pe.message;btn.disabled=false;return;}blog=newBlog;host.replaceChildren();await renderDashboard(host);toast(mode==="code"?"Your blank code website is ready.":"Your template website is ready.");});
+ panel.append(form);host.append(panel);
+}function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function makeWebsiteDocument(page,chosen){
+ const code=page?.editor_mode==="code";
+ const html=code?(page.source_html||"<main><h1>Your website</h1><p>Start writing HTML.</p></main>"):`<main class="site"><header><b>Yukou.</b><nav>home　 about　 archive</nav></header><section class="hero"><small>${escapeHTML(chosen?.category||"PERSONAL WEBSITE")}</small><h1>${escapeHTML(page?.content?.blocks?.[0]?.title||page?.title||blog?.title||"My little corner")}</h1><p>${escapeHTML(page?.content?.blocks?.[0]?.text||blog?.description||"Welcome to my little corner of the internet.")}</p></section><section class="note"><h2>hello, internet.</h2><p>This is your homepage. Add your own words, links and little discoveries.</p></section></main>`;
+ const css=code?(page.source_css||""):`*{box-sizing:border-box}body{margin:0;padding:28px;background:${chosen?.preview_color||"#f4f1ed"};color:#262326;font:15px/1.7 Georgia,serif}.site{max-width:850px;margin:auto;border:1px solid #b9afb9;background:#fff;padding:30px;min-height:80vh}header{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding-bottom:15px;font:11px Arial}.hero{padding:75px 4vw 55px}.hero h1{font-size:clamp(38px,7vw,68px);line-height:1.05;font-weight:400;margin:12px 0}.hero p{max-width:570px;color:#686068}.note{border-top:1px solid #ddd;padding:25px 4vw}.note h2{font-weight:400}`;
+ const js=(page?.source_js||"").replace(/<\/script/gi,"<\\/script");
+ const extras=`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css.replace(/<\/style/gi,"<\\/style")}</style>`;
+ if(code&&/<html[\s>]/i.test(html)){
+  let doc=html;
+  if(/<head[\s>]/i.test(doc))doc=doc.replace(/<head([^>]*)>/i,match=>match+extras);
+  else doc=doc.replace(/<html([^>]*)>/i,match=>match+"<head>"+extras+"</head>");
+  if(js)doc=/<\/body>/i.test(doc)?doc.replace(/<\/body>/i,"<script>"+js+"</script></body>"):doc+"<script>"+js+"</script>";
+  return doc;
+ }
+ if(code&&/<body[\s>]/i.test(html)){const doc=`<!doctype html><html lang="en"><head>${extras}<title>${escapeHTML(blog?.title||page?.title||"Yukou website")}</title></head>${html}</html>`;return js&&/<\/body>/i.test(doc)?doc.replace(/<\/body>/i,"<script>"+js+"</script></body>"):doc;}
+ return `<!doctype html><html lang="en"><head>${extras}<title>${escapeHTML(blog?.title||page?.title||"Yukou website")}</title></head><body>${html}<script>${js}</script></body></html>`;
 }
-function renderDashboard(host) {
-  const panel=document.createElement("section");panel.className="blog-dashboard";
-  panel.innerHTML='<div class="blog-dashboard-top"><div><p class="eyebrow">YOUR WEBSITE</p><h2></h2><p class="dashboard-url"></p></div><span class="draft-pill"></span></div><div class="dashboard-template"><div class="dashboard-template-art"></div><div><strong></strong><p></p></div></div><div class="dashboard-actions"><button class="button button-dark" id="publish-blog">Publish website →</button><button class="button button-light" id="open-preview">Preview draft</button></div><p class="dashboard-note">Your website stays private until you choose to publish it. The page editor and custom themes are coming next.</p>';
-  const chosen=templates.find(item=>item.id===blog.template_id);
-  $("h2",panel).textContent=blog.title;
-  $(".dashboard-url",panel).textContent="/@"+profile.username;
-  $(".draft-pill",panel).textContent=blog.publication_status==="published"?"Published":"Private draft";
-  $(".dashboard-template-art",panel).textContent=chosen?.name||"Your design";
-  $(".dashboard-template-art",panel).style.background=chosen?.preview_color||"#eee8f0";
-  $(".dashboard-template strong",panel).textContent=chosen?.name||"Custom design";
-  $(".dashboard-template p",panel).textContent=chosen?.description||"Your website template";
-  const publish=$("#publish-blog",panel);
-  if(blog.publication_status==="published"){publish.textContent="Make website private";publish.addEventListener("click",()=>setPublication(false));}
-  else publish.addEventListener("click",()=>setPublication(true));
-  $("#open-preview",panel).addEventListener("click",()=>toast("The isolated website preview is part of the next editor milestone."));
-  host.append(panel);
-}
-async function setPublication(makePublic) {
+function showWebsitePreview(page,chosen){const d=$("#preview-dialog"),f=$("#website-preview");if(!d||!f){toast("Preview is not available in this browser.");return;}f.srcdoc=makeWebsiteDocument(page,chosen);d.showModal();}
+async function renderDashboard(host){
+ const {data:page}=await supabase.from("yukou_blog_pages").select("id,path,title,editor_mode,content,source_html,source_css,source_js").eq("blog_id",blog.id).eq("path","/").maybeSingle();
+ const panel=document.createElement("section");panel.className="blog-dashboard";panel.innerHTML='<div class="blog-dashboard-top"><div><p class="eyebrow">YOUR WEBSITE</p><h2></h2><p class="dashboard-url"></p></div><span class="draft-pill"></span></div><div class="dashboard-template"><div class="dashboard-template-art"></div><div><strong></strong><p></p></div></div><div class="dashboard-actions"><button class="button button-dark" id="publish-blog" type="button"></button><button class="button button-light" id="open-preview" type="button">Preview website</button><button class="button button-light" id="toggle-editor-mode" type="button"></button></div><p class="dashboard-note">Your website stays private until you publish it. Preview runs in an isolated frame.</p><div id="website-editor"></div>';
+ const chosen=templates.find(t=>t.id===blog.template_id);$("h2",panel).textContent=blog.title;$(".dashboard-url",panel).textContent="/@"+profile.username;$(".draft-pill",panel).textContent=blog.publication_status==="published"?"Published":"Private draft";$(".dashboard-template-art",panel).textContent=chosen?.name||(page?.editor_mode==="code"?"HTML / CSS / JS":"Your design");$(".dashboard-template-art",panel).style.background=chosen?.preview_color||"#eee8f0";$(".dashboard-template strong",panel).textContent=chosen?.name||(page?.editor_mode==="code"?"Custom code":"Custom design");$(".dashboard-template p",panel).textContent=chosen?.description||(page?.editor_mode==="code"?"A website built from your own source.":"Your website template");
+ const publish=$("#publish-blog",panel);publish.textContent=blog.publication_status==="published"?"Make website private":"Publish website";publish.addEventListener("click",()=>setPublication(blog.publication_status!=="published"));$("#open-preview",panel).addEventListener("click",()=>showWebsitePreview(page||{editor_mode:"visual"},chosen));
+ const toggle=$("#toggle-editor-mode",panel);toggle.textContent=page?.editor_mode==="code"?"Switch to template editor":"Switch to code editor";toggle.addEventListener("click",async()=>{const {error}=await supabase.from("yukou_blog_pages").update({editor_mode:page?.editor_mode==="code"?"visual":"code"}).eq("id",page.id);if(error){toast(error.message);return;}host.replaceChildren();await renderDashboard(host);});
+ const editor=$("#website-editor",panel);if(!page){editor.textContent="Your homepage is missing. Refresh or contact support.";host.append(panel);return;}
+ if(page.editor_mode==="code"){
+  editor.innerHTML='<section class="editor-panel"><h3>Code editor</h3><p>Edit your homepage HTML, CSS and JavaScript. Preview your changes before saving or publishing.</p><div class="editor-fields"><div class="code-field code-html"><label for="source-html">HTML</label><textarea id="source-html" spellcheck="false"></textarea></div><div class="code-field"><label for="source-css">CSS</label><textarea id="source-css" spellcheck="false"></textarea></div><div class="code-field"><label for="source-js">JavaScript</label><textarea id="source-js" spellcheck="false"></textarea></div></div><div class="editor-actions"><button class="button button-dark" id="save-source" type="button">Save code</button><button class="button button-light" id="preview-source" type="button">Preview changes</button></div><p class="form-message" id="editor-message" role="status"></p></section>';
+  $("#source-html",editor).value=page.source_html||"";$("#source-css",editor).value=page.source_css||"";$("#source-js",editor).value=page.source_js||"";
+  $("#preview-source",editor).addEventListener("click",()=>showWebsitePreview({...page,source_html:$("#source-html",editor).value,source_css:$("#source-css",editor).value,source_js:$("#source-js",editor).value},chosen));
+  $("#save-source",editor).addEventListener("click",async()=>{const b=$("#save-source",editor),m=$("#editor-message",editor);b.disabled=true;m.textContent="Saving your code…";const {error}=await supabase.from("yukou_blog_pages").update({source_html:$("#source-html",editor).value,source_css:$("#source-css",editor).value,source_js:$("#source-js",editor).value,updated_at:new Date().toISOString()}).eq("id",page.id);b.disabled=false;m.textContent=error?error.message:"Saved. Preview your latest changes whenever you're ready.";if(!error)toast("Your code has been saved.");});
+ }else{
+  editor.innerHTML='<section class="editor-panel"><h3>Customize your template</h3><p>Update your homepage text. Switch to the code editor whenever you want full control.</p><div class="visual-editor-grid"><label>Homepage heading<input id="visual-heading" maxlength="120"></label><label>Introduction<textarea id="visual-intro" rows="4"></textarea></label></div><div class="editor-actions"><button class="button button-dark" id="save-visual" type="button">Save changes</button><button class="button button-light" id="preview-visual" type="button">Preview changes</button></div><p class="form-message" id="editor-message" role="status"></p></section>';
+  $("#visual-heading",editor).value=page.content?.blocks?.[0]?.title||blog.title;$("#visual-intro",editor).value=page.content?.blocks?.[0]?.text||blog.description||"";
+  $("#preview-visual",editor).addEventListener("click",()=>showWebsitePreview({...page,title:$("#visual-heading",editor).value,content:{blocks:[{title:$("#visual-heading",editor).value,text:$("#visual-intro",editor).value}]}},chosen));
+  $("#save-visual",editor).addEventListener("click",async()=>{const b=$("#save-visual",editor),m=$("#editor-message",editor),title=$("#visual-heading",editor).value.trim(),intro=$("#visual-intro",editor).value.trim();b.disabled=true;m.textContent="Saving your page…";const {error}=await supabase.from("yukou_blog_pages").update({title,content:{blocks:[{type:"hero",title,text:intro}]},updated_at:new Date().toISOString()}).eq("id",page.id);b.disabled=false;m.textContent=error?error.message:"Your homepage has been saved.";if(!error)toast("Your template changes are saved.");});
+ }
+ host.append(panel);
+}async function setPublication(makePublic) {
   if(makePublic&&!confirm("Publish this website publicly? Anyone will be able to visit /@"+profile.username+"."))return;
   const status=makePublic?"published":"draft";
   if(makePublic) {
@@ -208,20 +209,21 @@ async function setPublication(makePublic) {
   }
   await refreshAccount();toast(makePublic?"Your website is now public.":"Your website is private again.");
 }
-async function renderPublicBlog(username) {
-  document.body.classList.add("public-blog-mode");
-  const main=$(".main-content");main.innerHTML='<div class="public-blog-loading">Opening this Yukou website…</div>';
-  const {data:owner}=await supabase.from("yukou_profiles").select("user_id,username,display_name,bio").eq("username",username).maybeSingle();
-  if(!owner){main.innerHTML='<section class="public-blog-error"><h1>This little corner could not be found.</h1><p>The username may not exist, or the website is not public yet.</p><a href="/">Back to Yukou</a></section>';return;}
-  const {data:published}=await supabase.from("yukou_blogs").select("id,title,description").eq("owner_id",owner.user_id).eq("visibility","public").eq("publication_status","published").maybeSingle();
-  if(!published){main.innerHTML='<section class="public-blog-error"><h1>This website is not public yet.</h1><p>Come back when its owner has published it.</p><a href="/">Back to Yukou</a></section>';return;}
-  const {data:home}=await supabase.from("yukou_blog_pages").select("content").eq("blog_id",published.id).eq("path","/").eq("publication_status","published").maybeSingle();
-  const section=document.createElement("section");section.className="public-blog";
-  const byline=document.createElement("p");byline.className="eyebrow";byline.textContent="@"+owner.username;
-  const title=document.createElement("h1");title.textContent=published.title;
-  const description=document.createElement("p");description.textContent=published.description||owner.bio||"";
-  const intro=document.createElement("p");intro.className="public-blog-intro";intro.textContent=home?.content?.blocks?.[0]?.text||"";
-  section.append(byline,title,description,intro);main.replaceChildren(section);
+async function renderPublicBlog(username){
+ document.body.classList.add("public-blog-mode");const main=$(".main-content");main.innerHTML='<div class="public-blog-loading">Opening this Yukou website…</div>';
+ const {data:owner}=await supabase.from("yukou_profiles").select("user_id,username,display_name,bio").eq("username",username).maybeSingle();
+ if(!owner){main.innerHTML='<section class="public-blog-error"><h1>This little corner could not be found.</h1><p>The username may not exist, or the website is not public yet.</p><a href="/">Back to Yukou</a></section>';return;}
+ const {data:b}=await supabase.from("yukou_blogs").select("id,title,description,template_id,website_theme").eq("owner_id",owner.user_id).eq("visibility","public").eq("publication_status","published").maybeSingle();
+ if(!b){main.innerHTML='<section class="public-blog-error"><h1>This website is not public yet.</h1><p>Come back when its owner has published it.</p><a href="/">Back to Yukou</a></section>';return;}blog=b;
+ const {data:page}=await supabase.from("yukou_blog_pages").select("id,title,editor_mode,content,source_html,source_css,source_js").eq("blog_id",b.id).eq("path","/").eq("publication_status","published").maybeSingle();
+ const {data:chosen}=b.template_id?await supabase.from("yukou_templates").select("name,category,preview_color,config").eq("id",b.template_id).maybeSingle():{data:null};
+ const frame=document.createElement("iframe");frame.className="public-blog-frame";frame.title=b.title;frame.setAttribute("sandbox","allow-scripts");frame.srcdoc=makeWebsiteDocument(page||{editor_mode:"visual"},chosen);main.replaceChildren(frame);
+}async function loadDiscoverFeed(){
+ const targets=[$("#discover-blog-feed"),$("#discover-all-feed")].filter(Boolean);if(!targets.length)return;
+ const {data:blogs,error}=await supabase.from("yukou_blogs").select("id,title,description,owner_id,published_at").eq("visibility","public").eq("publication_status","published").order("published_at",{ascending:false}).limit(12);const cards=[];
+ if(!error&&blogs?.length){const ids=[...new Set(blogs.map(x=>x.owner_id))];const {data:profiles}=await supabase.from("yukou_profiles").select("user_id,username,display_name,avatar_url").in("user_id",ids);const map=new Map((profiles||[]).map(x=>[x.user_id,x]));
+ for(const item of blogs){const author=map.get(item.owner_id);if(!author)continue;const {count:posts}=await supabase.from("yukou_blog_posts").select("id",{count:"exact",head:true}).eq("blog_id",item.id).eq("publication_status","published");const {count:comments}=await supabase.from("yukou_comments").select("id",{count:"exact",head:true}).eq("blog_id",item.id).eq("moderation_status","approved");const card=document.createElement("a");card.className="blog-feed-card";card.href="/@"+author.username;card.dataset.search=(item.title+" "+item.description+" "+author.username+" "+(author.display_name||"")).toLowerCase();const avatar=document.createElement("span");avatar.className="feed-avatar";if(author.avatar_url){const img=document.createElement("img");img.src=author.avatar_url;img.alt="";avatar.append(img);}else avatar.textContent=(author.display_name||author.username||"Y")[0].toUpperCase();const copy=document.createElement("div");copy.className="feed-copy";const by=document.createElement("div");by.className="feed-byline";by.textContent="by @"+author.username;const title=document.createElement("h3");title.textContent=item.title;const desc=document.createElement("p");desc.textContent=item.description||"A little corner of the internet.";const stats=document.createElement("div");stats.className="feed-stats";stats.innerHTML='<span class="feed-stat"><svg class="icon"><use href="#i-book"/></svg>'+(posts||0)+' posts</span><span class="feed-stat"><svg class="icon"><use href="#i-comment"/></svg>'+(comments||0)+' comments</span>';copy.append(by,title,desc,stats);const tag=document.createElement("span");tag.className="feed-tag";tag.textContent="BLOG";card.append(avatar,copy,tag);cards.push(card);}}
+ const draw=(target,query="")=>{if(!target)return;const visible=cards.filter(card=>card.dataset.search.includes(query.toLowerCase().trim()));target.replaceChildren();if(visible.length)visible.forEach(card=>target.append(card.cloneNode(true)));else{const empty=document.createElement("div");empty.className="feed-empty";empty.innerHTML=query?'<strong>No matching blogs yet.</strong><span>Try another title or creator name.</span>':'<svg class="icon"><use href="#i-star"/></svg><strong>Good things take time.</strong><span>Public blogs will appear here as people make their corners.</span>';target.append(empty);}};targets.forEach(target=>draw(target));const search=$("#discover-search");if(search&&!search.dataset.wired){search.dataset.wired="true";search.addEventListener("input",()=>draw($("#discover-all-feed"),search.value));}
 }
 function wireUI() {
   $$("[data-view]").forEach(link=>link.addEventListener("click",event=>{
@@ -233,10 +235,11 @@ function wireUI() {
     toast("This discovery shelf will fill when public community publishing is connected.");
   }));
   $("#mobile-menu")?.addEventListener("click",()=>{
-    const opened=$("#sidebar").classList.toggle("open");$("#mobile-menu").setAttribute("aria-expanded",String(opened));
+    const opened=$(".site-nav").classList.toggle("mobile-open");$("#mobile-menu").setAttribute("aria-expanded",String(opened));
   });
   $("#account-button").addEventListener("click",openAuth);
   $("#close-auth").addEventListener("click",()=>$("#auth-dialog").close());
+  $("#close-preview")?.addEventListener("click",()=>$("#preview-dialog").close());
   $("#auth-form").addEventListener("submit",async event=>{
     event.preventDefault();const email=$("#auth-email").value.trim(),button=$("#auth-submit"),message=$("#auth-message");
     button.disabled=true;message.textContent="Sending your secure sign-in link…";
@@ -258,6 +261,7 @@ function wireUI() {
 wireUI();
 await loadTemplates();
 await refreshAccount();
+await loadDiscoverFeed();
 supabase.auth.onAuthStateChange((_event,session)=>{
   user=session?.user||null;
   setTimeout(()=>refreshAccount(),0);
