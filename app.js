@@ -43,6 +43,11 @@ function showView(name, updateHash=true, selectedTemplate="") {
 }
 function updateAccount() {
   const display=profile?.display_name||profile?.username||user?.email?.split("@")[0]||"Your space";
+  const accountButton=$("#account-button");
+  if(accountButton){
+    if(user){accountButton.classList.add("has-account");accountButton.innerHTML=profile?.avatar_url?'<img class="account-avatar-image" src="'+escapeHTML(profile.avatar_url)+'" alt="">':'<svg class="icon"><use href="#i-user"/></svg>';accountButton.setAttribute("aria-label","Open account and profile settings");accountButton.title=display;}
+    else{accountButton.classList.remove("has-account");accountButton.textContent="Log in";accountButton.removeAttribute("title");accountButton.setAttribute("aria-label","Log in");}
+  }
   $("#account-name").textContent=display;
   $("#account-status").textContent=profile?"@"+profile.username:user?"Finish your Yukou profile":"Connect your account";
   $("#account-avatar").textContent=(display[0]||"Y").toUpperCase();
@@ -54,8 +59,46 @@ function openAuth() {
   $("#auth-email").readOnly=!!user;
   $("#auth-email").value=user?.email||"";
   $("#auth-submit").hidden=!!user;
-  $("#auth-title").textContent=user?"Your Yukou account":"Welcome to your corner.";
+  $("#auth-title").textContent=user?"Your account and profile":"Welcome to Yukou";
+  let editor=$("#account-profile-editor");
+  if(user){
+    if(!editor){
+      editor=document.createElement("section");editor.id="account-profile-editor";editor.className="account-profile-editor";
+      editor.innerHTML='<div class="account-editor-heading"><h3>Your profile</h3><p>Manage how you appear across Yukou.</p></div><label for="profile-display-name">Display name</label><input id="profile-display-name" maxlength="60"><label for="profile-username">Username</label><input id="profile-username" minlength="3" maxlength="30"><label for="profile-bio">Bio</label><textarea id="profile-bio" rows="3" maxlength="240"></textarea><label for="profile-avatar-file">Profile picture</label><input id="profile-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"><p class="form-message" id="profile-editor-message" role="status"></p><button class="button button-dark" id="save-profile" type="button">Save profile</button>';
+      $("#auth-signout").before(editor);
+      $("#save-profile").addEventListener("click",saveProfile);
+    }
+    editor.hidden=false;
+    $("#profile-display-name").value=profile?.display_name||"";
+    $("#profile-username").value=profile?.username||"";
+    $("#profile-bio").value=profile?.bio||"";
+    $("#profile-avatar-file").value="";
+  }else if(editor)editor.hidden=true;
   $("#auth-dialog").showModal();
+}
+async function saveProfile(){
+  const message=$("#profile-editor-message"),button=$("#save-profile");
+  const username=$("#profile-username").value.trim().toLowerCase();
+  const display_name=$("#profile-display-name").value.trim()||username;
+  const bio=$("#profile-bio").value.trim();
+  if(!/^[a-z0-9][a-z0-9_-]{2,29}$/.test(username)){message.textContent="Choose a username with 3–30 letters, numbers, underscores or hyphens.";return;}
+  button.disabled=true;message.textContent="Saving your profile…";
+  try{
+    let avatar_url=profile?.avatar_url||null;
+    const file=$("#profile-avatar-file").files?.[0];
+    if(file){
+      if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>5*1024*1024)throw new Error("Choose a PNG, JPG or WebP image smaller than 5 MB.");
+      const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+      const path=user.id+"/profile/avatar."+ext;
+      const {error:uploadError}=await supabase.storage.from("website-assets").upload(path,file,{upsert:true,contentType:file.type});
+      if(uploadError)throw uploadError;
+      avatar_url=supabase.storage.from("website-assets").getPublicUrl(path).data.publicUrl;
+    }
+    const {error}=await supabase.from("yukou_profiles").upsert({user_id:user.id,username,display_name,bio,avatar_url,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+    if(error)throw error;
+    await refreshAccount();$("#auth-dialog").close();toast("Profile updated.");
+  }catch(error){message.textContent=error.code==="23505"?"That username is already taken.":error.message||"Your profile could not be saved.";}
+  finally{button.disabled=false;}
 }
 async function loadTemplates() {
   const {data,error}=await supabase.from("yukou_templates").select("id,template_key,name,description,category,preview_color,config").eq("is_published",true).order("name");
