@@ -154,8 +154,8 @@ function makeWebsiteDocument(page,chosen){
   if(js)doc=/<\/body>/i.test(doc)?doc.replace(/<\/body>/i,"<script>"+js+"</script></body>"):doc+"<script>"+js+"</script>";
   return doc;
  }
- const body=code&&/<body[\s>]/i.test(html)?html.replace(/<body([^>]*)>/i,"<body$1>") : html;
- return `<!doctype html><html lang="en"><head>${extras}<title>${escapeHTML(blog?.title||page?.title||"Yukou website")}</title></head><body>${body}<script>${js}</script></body></html>`;
+ if(code&&/<body[\s>]/i.test(html)){const doc=`<!doctype html><html lang="en"><head>${extras}<title>${escapeHTML(blog?.title||page?.title||"Yukou website")}</title></head>${html}</html>`;return js&&/<\/body>/i.test(doc)?doc.replace(/<\/body>/i,"<script>"+js+"</script></body>"):doc;}
+ return `<!doctype html><html lang="en"><head>${extras}<title>${escapeHTML(blog?.title||page?.title||"Yukou website")}</title></head><body>${html}<script>${js}</script></body></html>`;
 }
 function showWebsitePreview(page,chosen){const d=$("#preview-dialog"),f=$("#website-preview");if(!d||!f){toast("Preview is not available in this browser.");return;}f.srcdoc=makeWebsiteDocument(page,chosen);d.showModal();}
 async function renderDashboard(host){
