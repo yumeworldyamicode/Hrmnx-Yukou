@@ -113,7 +113,7 @@ async function refreshAccount() {
   const {data}=await supabase.auth.getUser();
   user=data?.user||null; profile=null; blog=null;
   if(user) {
-    const p=await supabase.from("yukou_profiles").select("user_id,username,display_name,bio").eq("user_id",user.id).maybeSingle();
+    const p=await supabase.from("yukou_profiles").select("user_id,username,display_name,bio,avatar_url").eq("user_id",user.id).maybeSingle();
     profile=p.data||null;
     const b=await supabase.from("yukou_blogs").select("id,owner_id,title,description,visibility,publication_status,template_id,website_theme").eq("owner_id",user.id).maybeSingle();
     blog=b.data||null;
