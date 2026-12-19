@@ -41,3 +41,11 @@ The Phase 1 database foundation is live. OC/universe/story relationships, Clear 
 - Public visibility is available as an explicit choice; unlisted work is not included in public discovery.
 - Blog Studio includes a post manager for creating, editing, saving drafts, and publishing posts in the existing blog. Published posts appear below the homepage on a public blog.
 - The template gallery has original visual previews and adds Field Notes, Tiny Museum, Night Library, and Postcard Club as original Yukou template concepts.
+
+
+## OC Studio and Blog Studio milestone
+
+- OC Studio provides owner-scoped universes, character profiles, universe membership, and character relationships. New work defaults to private.
+- Public visibility is available as an explicit choice; unlisted work is not included in public discovery.
+- Blog Studio includes a post manager for creating, editing, saving drafts, and publishing posts in the existing blog.
+- The template gallery has original visual previews and adds Field Notes, Tiny Museum, Night Library, and Postcard Club as original Yukou template concepts.
