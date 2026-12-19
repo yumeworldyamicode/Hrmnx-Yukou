@@ -23,3 +23,11 @@ Yukou shares the existing Hrmnx KiKi Supabase project (`bftgnubawqwvpbqkldpm`). 
 ## Current scope
 
 The Phase 1 database foundation is live. OC/universe/story relationships, Clear playlist references, follows, bookmarks, publishing APIs, and isolated blog rendering remain later milestones.
+
+
+## Phase 2 frontend connection
+
+- The browser client uses the project URL and publishable API key. The publishable key is public by design; never replace it with a service-role or secret key.
+- Email registration and sign-in use magic links against the existing Auth project with `shouldCreateUser: true`. This creates a first-time identity in the shared Hrmnx Auth project, not a separate Yukou identity system. Existing identities sign in with the same email.
+- Keep email sign-ups enabled and email confirmation enabled in Supabase Auth. Configure `https://yukou.hrmnx.site/**` (and local development URLs if needed) in Auth URL Configuration / allowed redirect URLs. The app redirects to the current Yukou page after verification.
+- The first website is private and a draft. Public publishing is a separate explicit owner action.
