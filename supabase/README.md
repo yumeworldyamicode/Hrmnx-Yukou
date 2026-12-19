@@ -8,6 +8,7 @@ Yukou shares the existing Hrmnx KiKi Supabase project (`bftgnubawqwvpbqkldpm`). 
 - `20261219150505_yukou_phase1_rls_hardening.sql`: ensure public reads only include published content on public blogs, and constrain comment visibility and author moderation.
 - `20261219150612_yukou_comment_identity_guard.sql`: prevent changing comment authorship or moving a comment to a different blog/page/post.
 - `20261219150646_yukou_comment_target_scope.sql`: ensure new comments target a published post/page in the same public blog.
+- `20261219193000_yukou_oc_universes.sql`: universes, character profiles, universe membership, character relationships, and owner/public RLS.
 
 ## Security boundaries
 
@@ -33,3 +34,19 @@ The Phase 1 database foundation is live. OC/universe/story relationships, Clear 
 - For the Hrmnx-branded sender, configure custom SMTP in the shared project and set the SMTP sender name to `Hrmnx Entertainment`. The HTML templates in `email-templates/` are ready to paste into the Magic Link and Confirm Signup template fields.
 - See [email delivery setup](../docs/email-delivery.md) for SPF, DKIM, DMARC, and link-tracking guidance. These are hosted Auth settings and must be applied in Supabase; a repository commit does not change them.
 - The first website is private and a draft. Public publishing is a separate explicit owner action.
+
+
+## OC Studio and Blog Studio milestone
+
+- OC Studio provides owner-scoped universes, character profiles, universe membership, and character relationships. New work defaults to private.
+- Public visibility is available as an explicit choice; unlisted work is not included in public discovery.
+- Blog Studio includes a post manager for creating, editing, saving drafts, and publishing posts in the existing blog. Published posts appear below the homepage on a public blog.
+- The template gallery has original visual previews and adds Field Notes, Tiny Museum, Night Library, and Postcard Club as original Yukou template concepts.
+
+
+## OC Studio and Blog Studio milestone
+
+- OC Studio provides owner-scoped universes, character profiles, universe membership, and character relationships. New work defaults to private.
+- Public visibility is available as an explicit choice; unlisted work is not included in public discovery.
+- Blog Studio includes a post manager for creating, editing, saving drafts, and publishing posts in the existing blog.
+- The template gallery has original visual previews and adds Field Notes, Tiny Museum, Night Library, and Postcard Club as original Yukou template concepts.

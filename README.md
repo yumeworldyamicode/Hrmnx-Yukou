@@ -64,3 +64,8 @@ Open `index.html` directly in a browser, or serve the repository with any static
   `insert into public.yukou_platform_admins (user_id) values ('YOUR-AUTH-USER-UUID');`
 - Once that membership is added, sign in to Yukou and open **Settings** in the top navigation. The platform branding panel uploads the logo and favicon to the public `website-assets` bucket.
 - The admin membership table and its RLS policies control who can change platform branding; ordinary blog owners cannot edit these platform-wide settings.
+
+
+## Creative studios
+
+Yukou now includes the first OC Studio workspace for creating private/public universes and character profiles, linking characters to universes, and recording character relationships. Blog Studio includes post drafts and publishing alongside the existing homepage editor. Four additional original visual templates are available: Field Notes, Tiny Museum, Night Library, and Postcard Club.
