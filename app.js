@@ -14,7 +14,11 @@ const fallbackTemplates = [
   ["scrapbook","Scrapbook","A layered archive for images, notes, collections and small discoveries.","Scrapbook","#f1e2e8",{layout:"scrapbook",mood:"collage",accent:"rose"}],
   ["literary","Literary","A typography-led home for essays, reading notes and long-form writing.","Literature","#eee9df",{layout:"editorial",mood:"quiet",accent:"ink"}],
   ["character-archive","Character Archive","A structured home for original characters, profiles and connected lore.","OC archive","#e6e9df",{layout:"archive",mood:"curated",accent:"sage"}],
-  ["minimal-home","Minimal Home","A calm, flexible canvas with plenty of room for your own direction.","Minimal","#e8e7e3",{layout:"minimal",mood:"clean",accent:"stone"}]
+  ["minimal-home","Minimal Home","A calm, flexible canvas with plenty of room for your own direction.","Minimal","#e8e7e3",{layout:"minimal",mood:"clean",accent:"stone"}],
+  ["poem-doll","Poem Doll","A poetic personal homepage with a little poetry archive and a quiet, dreamy reading layout.","Poetry","#fff1f4",{layout:"poem-doll",mood:"poetic",accent:"rose"}],
+  ["lace-picnic","Lace Picnic","A delicate diary-inspired blog with a framed masthead, sidebar and decorated entry cards.","Diary","#fff7ef",{layout:"lace-picnic",mood:"delicate",accent:"cream"}],
+  ["decoden-dream","Decoden Dream","A playful maximalist homepage with rounded widgets, scrapbook panels and a bright little profile area.","Playful","#fff0f8",{layout:"decoden",mood:"maximalist",accent:"pink"}],
+  ["aioi-archive","Aioi Archive","A clean, personal archive with compact navigation, a journal column and a thoughtful profile rail.","Archive","#f3f3f3",{layout:"aioi",mood:"minimal",accent:"ink"}]
 ].map(([template_key,name,description,category,preview_color,config])=>({template_key,name,description,category,preview_color,config}));
 
 function toast(message) {
@@ -43,6 +47,11 @@ function showView(name, updateHash=true, selectedTemplate="") {
 }
 function updateAccount() {
   const display=profile?.display_name||profile?.username||user?.email?.split("@")[0]||"Your space";
+  const accountButton=$("#account-button");
+  if(accountButton){
+    if(user){accountButton.classList.add("has-account");accountButton.innerHTML=profile?.avatar_url?'<img class="account-avatar-image" src="'+escapeHTML(profile.avatar_url)+'" alt="">':'<svg class="icon"><use href="#i-user"/></svg>';accountButton.setAttribute("aria-label","Open account and profile settings");accountButton.title=display;}
+    else{accountButton.classList.remove("has-account");accountButton.textContent="Log in";accountButton.removeAttribute("title");accountButton.setAttribute("aria-label","Log in");}
+  }
   $("#account-name").textContent=display;
   $("#account-status").textContent=profile?"@"+profile.username:user?"Finish your Yukou profile":"Connect your account";
   $("#account-avatar").textContent=(display[0]||"Y").toUpperCase();
@@ -54,19 +63,57 @@ function openAuth() {
   $("#auth-email").readOnly=!!user;
   $("#auth-email").value=user?.email||"";
   $("#auth-submit").hidden=!!user;
-  $("#auth-title").textContent=user?"Your Yukou account":"Welcome to your corner.";
+  $("#auth-title").textContent=user?"Your account and profile":"Welcome to Yukou";
+  let editor=$("#account-profile-editor");
+  if(user){
+    if(!editor){
+      editor=document.createElement("section");editor.id="account-profile-editor";editor.className="account-profile-editor";
+      editor.innerHTML='<div class="account-editor-heading"><h3>Your profile</h3><p>Manage how you appear across Yukou.</p></div><label for="profile-display-name">Display name</label><input id="profile-display-name" maxlength="60"><label for="profile-username">Username</label><input id="profile-username" minlength="3" maxlength="30"><label for="profile-bio">Bio</label><textarea id="profile-bio" rows="3" maxlength="240"></textarea><label for="profile-avatar-file">Profile picture</label><input id="profile-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"><p class="form-message" id="profile-editor-message" role="status"></p><button class="button button-dark" id="save-profile" type="button">Save profile</button>';
+      $("#auth-signout").before(editor);
+      $("#save-profile").addEventListener("click",saveProfile);
+    }
+    editor.hidden=false;
+    $("#profile-display-name").value=profile?.display_name||"";
+    $("#profile-username").value=profile?.username||"";
+    $("#profile-bio").value=profile?.bio||"";
+    $("#profile-avatar-file").value="";
+  }else if(editor)editor.hidden=true;
   $("#auth-dialog").showModal();
+}
+async function saveProfile(){
+  const message=$("#profile-editor-message"),button=$("#save-profile");
+  const username=$("#profile-username").value.trim().toLowerCase();
+  const display_name=$("#profile-display-name").value.trim()||username;
+  const bio=$("#profile-bio").value.trim();
+  if(!/^[a-z0-9][a-z0-9_-]{2,29}$/.test(username)){message.textContent="Choose a username with 3–30 letters, numbers, underscores or hyphens.";return;}
+  button.disabled=true;message.textContent="Saving your profile…";
+  try{
+    let avatar_url=profile?.avatar_url||null;
+    const file=$("#profile-avatar-file").files?.[0];
+    if(file){
+      if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>5*1024*1024)throw new Error("Choose a PNG, JPG or WebP image smaller than 5 MB.");
+      const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+      const path=user.id+"/profile/avatar."+ext;
+      const {error:uploadError}=await supabase.storage.from("website-assets").upload(path,file,{upsert:true,contentType:file.type});
+      if(uploadError)throw uploadError;
+      avatar_url=supabase.storage.from("website-assets").getPublicUrl(path).data.publicUrl;
+    }
+    const {error}=await supabase.from("yukou_profiles").upsert({user_id:user.id,username,display_name,bio,avatar_url,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+    if(error)throw error;
+    await refreshAccount();$("#auth-dialog").close();toast("Profile updated.");
+  }catch(error){message.textContent=error.code==="23505"?"That username is already taken.":error.message||"Your profile could not be saved.";}
+  finally{button.disabled=false;}
 }
 async function loadTemplates() {
   const {data,error}=await supabase.from("yukou_templates").select("id,template_key,name,description,category,preview_color,config").eq("is_published",true).order("name");
-  templates=error||!data?.length?fallbackTemplates:data;
+  templates=[...(data||[]),...fallbackTemplates.filter(item=>!(data||[]).some(saved=>saved.template_key===item.template_key))];
   renderTemplates();
 }
 async function refreshAccount() {
   const {data}=await supabase.auth.getUser();
   user=data?.user||null; profile=null; blog=null;
   if(user) {
-    const p=await supabase.from("yukou_profiles").select("user_id,username,display_name,bio").eq("user_id",user.id).maybeSingle();
+    const p=await supabase.from("yukou_profiles").select("user_id,username,display_name,bio,avatar_url").eq("user_id",user.id).maybeSingle();
     profile=p.data||null;
     const b=await supabase.from("yukou_blogs").select("id,owner_id,title,description,visibility,publication_status,template_id,website_theme").eq("owner_id",user.id).maybeSingle();
     blog=b.data||null;
@@ -135,19 +182,33 @@ function renderBlogCreation(host,selectedKey=""){
  templates.forEach(item=>{const label=document.createElement("label");label.className="creation-template-option";const radio=document.createElement("input");radio.type="radio";radio.name="template_key";radio.value=item.template_key;radio.checked=item.template_key===selectedKey||(!selectedKey&&item.template_key==="soft-journal");label.append(radio,templateCard(item));radio.addEventListener("change",()=>$$(".creation-template-option",choices).forEach(n=>n.classList.toggle("chosen",n===label)));if(radio.checked)label.classList.add("chosen");choices.append(label);});
  $$("[data-mode]",form).forEach(btn=>btn.addEventListener("click",()=>{mode=btn.dataset.mode;$$("[data-mode]",form).forEach(n=>n.classList.toggle("selected",n===btn));wrap.hidden=mode!=="template";form.querySelector('button[type="submit"]').textContent=mode==="code"?"Create blank website":"Create my website";}));
  form.addEventListener("submit",async e=>{e.preventDefault();const v=new FormData(form),title=String(v.get("title")).trim(),description=String(v.get("description")).trim(),chosen=mode==="template"?templates.find(t=>t.template_key===v.get("template_key")):null,btn=$('button[type="submit"]',form),msg=$(".form-message",form);btn.disabled=true;msg.textContent="Creating your private draft…";
- const {data:newBlog,error}=await supabase.from("yukou_blogs").insert({owner_id:user.id,title,description,visibility:"private",publication_status:"draft",template_id:chosen?.id||null,website_theme:chosen?.config||{mode:"code"},discovery_theme:{layout:"card",accent:chosen?.config?.accent||"ink"},comments_enabled:true}).select("id,owner_id,title,description,visibility,publication_status,template_id,website_theme").single();
+ const {data:newBlog,error}=await supabase.from("yukou_blogs").insert({owner_id:user.id,title,description,visibility:"private",publication_status:"draft",template_id:chosen?.id||null,website_theme:chosen?{...chosen.config,template_key:chosen.template_key}:{mode:"code"},discovery_theme:{layout:"card",accent:chosen?.config?.accent||"ink"},comments_enabled:true}).select("id,owner_id,title,description,visibility,publication_status,template_id,website_theme").single();
  if(error){btn.disabled=false;msg.textContent=error.message;return;}
  const starter=mode==="code"?"<main class=\"welcome\">\n<h1>"+escapeHTML(title)+"</h1>\n<p>"+escapeHTML(description||"Welcome to my website.")+"</p>\n</main>":"";
  const {error:pe}=await supabase.from("yukou_blog_pages").insert({blog_id:newBlog.id,path:"/",title:"Home",page_kind:"home",editor_mode:mode==="code"?"code":"visual",content:{blocks:[{type:"hero",title,text:description||"Welcome to my little corner of the internet."}]},source_html:mode==="code"?starter:null,source_css:mode==="code"?"body{font-family:Arial,sans-serif;margin:0;padding:3rem;background:#fff;color:#171717}.welcome{max-width:760px;margin:auto}":null,source_js:"",publication_status:"draft",sort_order:0});
  if(pe){msg.textContent="Your website was created, but its homepage needs a retry: "+pe.message;btn.disabled=false;return;}blog=newBlog;host.replaceChildren();await renderDashboard(host);toast(mode==="code"?"Your blank code website is ready.":"Your template website is ready.");});
  panel.append(form);host.append(panel);
 }function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderVisualTemplate(page,chosen,logo){
+ const layout=chosen?.config?.layout||"journal";
+ const title=escapeHTML(page?.content?.blocks?.[0]?.title||page?.title||blog?.title||"My little corner");
+ const intro=escapeHTML(page?.content?.blocks?.[0]?.text||blog?.description||"Welcome to my little corner of the internet.");
+ const siteTitle=escapeHTML(blog?.title||"My website");
+ if(layout==="poem-doll")return `<main class="site theme-poem"><header class="poem-head">${logo}<div><small>PERSONAL POETRY & NOTES</small><b>${siteTitle}</b></div><nav>home　 poems　 about　 archive</nav></header><section class="poem-intro"><p class="tiny-note">a small collection of words</p><h1>${title}</h1><p>${intro}</p></section><section class="poem-columns"><article><small>SELECTED WRITING</small><h2>little things, written down</h2><p>Some days are made of ordinary moments. This is a place to keep them.</p><blockquote>“A quiet page for the things you want to remember.”</blockquote></article><aside><b>the archive</b><p>poems · diary · fragments</p><p>currently collecting little thoughts.</p></aside></section></main>`;
+ if(layout==="lace-picnic")return `<main class="site theme-lace"><header class="lace-head">${logo}<div><small>WELCOME TO MY LITTLE PLACE</small><h1>${siteTitle}</h1><p>notes from a little corner</p></div><nav>HOME　 DIARY　 ABOUT　 LINKS</nav></header><section class="lace-layout"><aside><div class="lace-profile"><b>hello there!</b><p>${intro}</p></div><div class="lace-menu"><b>little menu</b><p>my diary</p><p>favourites</p><p>guestbook</p></div></aside><article><small>THE FRONT PAGE</small><h2>${title}</h2><p>${intro}</p><div class="lace-entry"><b>a note to the internet</b><p>This is your own little space. Add entries, photographs, favourite links and anything you would like to keep.</p></div></article></section></main>`;
+ if(layout==="decoden")return `<main class="site theme-deco"><header class="deco-head">${logo}<div><small>✦ MY VERY OWN WEBSITE ✦</small><h1>${siteTitle}</h1><p>made with a little imagination</p></div></header><section class="deco-welcome"><h2>${title}</h2><p>${intro}</p></section><section class="deco-widgets"><article><b>ABOUT ME</b><p>A tiny introduction, favourite things and current obsessions.</p></article><article><b>MY DIARY</b><p>Little updates, daily notes and recent discoveries.</p></article><article><b>FAVOURITES</b><p>Music, books, websites and things worth sharing.</p></article></section></main>`;
+ if(layout==="aioi")return `<main class="site theme-aioi"><header class="aioi-head">${logo}<b>${siteTitle}</b><nav>index　 journal　 about</nav></header><section class="aioi-layout"><article><small>WELCOME / HOME</small><h1>${title}</h1><p>${intro}</p><hr><h2>recent notes</h2><p>01　A little introduction</p><p>02　Things I have been enjoying</p><p>03　A collection of small moments</p></article><aside><b>PROFILE</b><p>A personal website and a quiet archive of things I like.</p><b>ELSEWHERE</b><p>links　archive　contact</p></aside></section></main>`;
+ return `<main class="site"><header>${logo}<b>${siteTitle}</b><nav>home　 about　 archive</nav></header><section class="hero"><small>${escapeHTML(chosen?.category||"PERSONAL WEBSITE")}</small><h1>${title}</h1><p>${intro}</p></section><section class="note"><h2>hello, internet.</h2><p>This is your homepage. Add your own words, links and little discoveries.</p></section></main>`;
+}
 function makeWebsiteDocument(page,chosen){
  const code=page?.editor_mode==="code";
- const html=code?(page.source_html||"<main><h1>Your website</h1><p>Start writing HTML.</p></main>"):`<main class="site"><header><b>Yukou.</b><nav>home　 about　 archive</nav></header><section class="hero"><small>${escapeHTML(chosen?.category||"PERSONAL WEBSITE")}</small><h1>${escapeHTML(page?.content?.blocks?.[0]?.title||page?.title||blog?.title||"My little corner")}</h1><p>${escapeHTML(page?.content?.blocks?.[0]?.text||blog?.description||"Welcome to my little corner of the internet.")}</p></section><section class="note"><h2>hello, internet.</h2><p>This is your homepage. Add your own words, links and little discoveries.</p></section></main>`;
- const css=code?(page.source_css||""):`*{box-sizing:border-box}body{margin:0;padding:28px;background:${chosen?.preview_color||"#f4f1ed"};color:#262326;font:15px/1.7 Georgia,serif}.site{max-width:850px;margin:auto;border:1px solid #b9afb9;background:#fff;padding:30px;min-height:80vh}header{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding-bottom:15px;font:11px Arial}.hero{padding:75px 4vw 55px}.hero h1{font-size:clamp(38px,7vw,68px);line-height:1.05;font-weight:400;margin:12px 0}.hero p{max-width:570px;color:#686068}.note{border-top:1px solid #ddd;padding:25px 4vw}.note h2{font-weight:400}`;
+ const branding=blog?.website_theme?.branding||{};
+ const favicon=branding.favicon_url?'<link rel="icon" href="'+escapeHTML(branding.favicon_url)+'">':"";
+ const logo=branding.logo_url?'<img class="site-logo" src="'+escapeHTML(branding.logo_url)+'" alt="'+escapeHTML(blog?.title||"Website logo")+'">':"";
+ const html=code?(page.source_html||"<main><h1>Your website</h1><p>Start writing HTML.</p></main>"):renderVisualTemplate(page,chosen,logo);
+ const css=code?(page.source_css||""):`*{box-sizing:border-box}body{margin:0;padding:28px;background:${chosen?.preview_color||"#f4f1ed"};color:#262326;font:15px/1.7 Georgia,serif}.site{max-width:920px;margin:auto;border:1px solid #c9c1c5;border-radius:22px;background:#fff;padding:30px;min-height:80vh}header{display:flex;align-items:center;gap:18px;justify-content:space-between;border-bottom:1px solid #ddd;padding-bottom:15px;font:11px Arial}.site-logo{max-width:140px;max-height:58px;object-fit:contain}.hero{padding:75px 4vw 55px}.hero h1{font-size:clamp(38px,7vw,68px);line-height:1.05;font-weight:400;margin:12px 0}.hero p{max-width:570px;color:#686068}.note{border-top:1px solid #ddd;padding:25px 4vw}.note h2{font-weight:400}.theme-poem{background:#fffafa;border-color:#e4cbd2}.theme-poem .poem-intro{padding:65px 6vw 35px;text-align:center}.theme-poem h1,.theme-lace h1,.theme-deco h1,.theme-aioi h1{font-family:Georgia,serif;font-weight:400}.poem-columns{display:grid;grid-template-columns:2fr 1fr;gap:25px;padding:20px 6vw}.poem-columns aside,.poem-columns blockquote{background:#f8edf0;border-radius:16px;padding:18px}.theme-lace{background:#fffaf4;border:5px double #bca9a0}.lace-head{text-align:center;display:grid;justify-items:center;padding:24px}.lace-head h1{margin:4px}.lace-layout{display:grid;grid-template-columns:220px 1fr;gap:24px;padding:22px}.lace-layout aside>div,.lace-entry{border:1px solid #d6c5ba;border-radius:16px;padding:18px;margin-bottom:14px;background:#fff}.theme-deco{background:#fff5fb;border:3px dotted #d5a9c2;border-radius:30px}.deco-head{text-align:center;display:grid;justify-items:center;padding:28px}.deco-head h1{margin:4px}.deco-welcome{margin:12px 0;padding:25px;text-align:center;border:2px dashed #d7abc4;border-radius:24px;background:#fff}.deco-widgets{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.deco-widgets article{padding:18px;border:2px solid #e4c3d6;border-radius:20px;background:#fff;min-height:130px}.theme-aioi{background:#fff;border-color:#222}.aioi-head{border-bottom:1px solid #222;padding-bottom:18px}.aioi-layout{display:grid;grid-template-columns:2fr 1fr;gap:35px;padding:55px 3vw}.aioi-layout aside{border-left:1px solid #ddd;padding-left:22px}.aioi-layout hr{border:0;border-top:1px solid #ddd;margin:28px 0}@media(max-width:620px){.poem-columns,.lace-layout,.aioi-layout,.deco-widgets{grid-template-columns:1fr}.site{padding:18px}.aioi-layout{padding:28px 3vw}}`;
  const js=(page?.source_js||"").replace(/<\/script/gi,"<\\/script");
- const extras=`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css.replace(/<\/style/gi,"<\\/style")}</style>`;
+ const extras=`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${favicon}<style>${css.replace(/<\/style/gi,"<\\/style")}</style>`;
  if(code&&/<html[\s>]/i.test(html)){
   let doc=html;
   if(/<head[\s>]/i.test(doc))doc=doc.replace(/<head([^>]*)>/i,match=>match+extras);
@@ -161,19 +222,43 @@ function makeWebsiteDocument(page,chosen){
 function showWebsitePreview(page,chosen){const d=$("#preview-dialog"),f=$("#website-preview");if(!d||!f){toast("Preview is not available in this browser.");return;}f.srcdoc=makeWebsiteDocument(page,chosen);d.showModal();}
 async function renderDashboard(host){
  const {data:page}=await supabase.from("yukou_blog_pages").select("id,path,title,editor_mode,content,source_html,source_css,source_js").eq("blog_id",blog.id).eq("path","/").maybeSingle();
- const panel=document.createElement("section");panel.className="blog-dashboard";panel.innerHTML='<div class="blog-dashboard-top"><div><p class="eyebrow">YOUR WEBSITE</p><h2></h2><p class="dashboard-url"></p></div><span class="draft-pill"></span></div><div class="dashboard-template"><div class="dashboard-template-art"></div><div><strong></strong><p></p></div></div><div class="dashboard-actions"><button class="button button-dark" id="publish-blog" type="button"></button><button class="button button-light" id="open-preview" type="button">Preview website</button><button class="button button-light" id="toggle-editor-mode" type="button"></button></div><p class="dashboard-note">Your website stays private until you publish it. Preview runs in an isolated frame.</p><div id="website-editor"></div>';
- const chosen=templates.find(t=>t.id===blog.template_id);$("h2",panel).textContent=blog.title;$(".dashboard-url",panel).textContent="/@"+profile.username;$(".draft-pill",panel).textContent=blog.publication_status==="published"?"Published":"Private draft";$(".dashboard-template-art",panel).textContent=chosen?.name||(page?.editor_mode==="code"?"HTML / CSS / JS":"Your design");$(".dashboard-template-art",panel).style.background=chosen?.preview_color||"#eee8f0";$(".dashboard-template strong",panel).textContent=chosen?.name||(page?.editor_mode==="code"?"Custom code":"Custom design");$(".dashboard-template p",panel).textContent=chosen?.description||(page?.editor_mode==="code"?"A website built from your own source.":"Your website template");
- const publish=$("#publish-blog",panel);publish.textContent=blog.publication_status==="published"?"Make website private":"Publish website";publish.addEventListener("click",()=>setPublication(blog.publication_status!=="published"));$("#open-preview",panel).addEventListener("click",()=>showWebsitePreview(page||{editor_mode:"visual"},chosen));
+ const panel=document.createElement("section");panel.className="blog-dashboard";panel.innerHTML='<div class="blog-dashboard-top"><div><p class="eyebrow">YOUR WEBSITE</p><h2></h2><p class="dashboard-url"></p></div><span class="draft-pill"></span></div><section class="branding-panel"><div><h3>Website identity</h3><p>Upload a logo and favicon for your website.</p></div><div class="branding-fields"><label>Logo image<input id="website-logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label><label>Favicon<input id="website-favicon-file" type="file" accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/svg+xml"></label></div><p class="form-message" id="branding-message" role="status"></p></section><div class="dashboard-template><div class="dashboard-template-art"></div><div><strong></strong><p></p></div></div><div class="dashboard-actions"><button class="button button-dark" id="publish-blog" type="button"></button><button class="button button-light" id="open-preview" type="button">Preview website</button><button class="button button-light" id="toggle-editor-mode" type="button"></button></div><p class="dashboard-note">Your website stays private until you publish it. Preview runs in an isolated frame.</p><div id="website-editor"></div>';
+ const chosen=templates.find(t=>t.id===blog.template_id)||templates.find(t=>t.template_key===blog.website_theme?.template_key);$("h2",panel).textContent=blog.title;$(".dashboard-url",panel).textContent="/@"+profile.username;$(".draft-pill",panel).textContent=blog.publication_status==="published"?"Published":"Private draft";$(".dashboard-template-art",panel).textContent=chosen?.name||(page?.editor_mode==="code"?"HTML / CSS / JS":"Your design");$(".dashboard-template-art",panel).style.background=chosen?.preview_color||"#eee8f0";$(".dashboard-template strong",panel).textContent=chosen?.name||(page?.editor_mode==="code"?"Custom code":"Custom design");$(".dashboard-template p",panel).textContent=chosen?.description||(page?.editor_mode==="code"?"A website built from your own source.":"Your website template");
+ const brandingMessage=$("#branding-message",panel);
+ async function uploadBranding(inputId,key){
+  const file=$("#"+inputId,panel).files?.[0];if(!file)return;
+  const allowed=key==="logo_url"?["image/png","image/jpeg","image/webp","image/svg+xml"]:["image/png","image/x-icon","image/vnd.microsoft.icon","image/svg+xml"];
+  if(!allowed.includes(file.type)||file.size>(key==="logo_url"?5:1)*1024*1024){brandingMessage.textContent=key==="logo_url"?"Choose a PNG, JPG, WebP or SVG logo under 5 MB.":"Choose a PNG, ICO or SVG favicon under 1 MB.";return;}
+  brandingMessage.textContent="Uploading "+(key==="logo_url"?"logo":"favicon")+"…";
+  const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"img";
+  const path=user.id+"/"+blog.id+"/"+(key==="logo_url"?"logo":"favicon")+"."+ext;
+  const {error}=await supabase.storage.from("website-assets").upload(path,file,{upsert:true,contentType:file.type});
+  if(error){brandingMessage.textContent=error.message;return;}
+  const url=supabase.storage.from("website-assets").getPublicUrl(path).data.publicUrl;
+  const theme={...(blog.website_theme||{}),branding:{...(blog.website_theme?.branding||{}),[key]:url}};
+  const {error:updateError}=await supabase.from("yukou_blogs").update({website_theme:theme,updated_at:new Date().toISOString()}).eq("id",blog.id).eq("owner_id",user.id);
+  if(updateError){brandingMessage.textContent=updateError.message;return;}
+  blog.website_theme=theme;brandingMessage.textContent="Saved. Your "+(key==="logo_url"?"logo":"favicon")+" is ready.";toast("Website branding updated.");
+ }
+ $("#website-logo-file",panel).addEventListener("change",()=>uploadBranding("website-logo-file","logo_url"));
+ $("#website-favicon-file",panel).addEventListener("change",()=>uploadBranding("website-favicon-file","favicon_url"));
+const publish=$("#publish-blog",panel);publish.textContent=blog.publication_status==="published"?"Make website private":"Publish website";publish.addEventListener("click",()=>setPublication(blog.publication_status!=="published"));$("#open-preview",panel).addEventListener("click",()=>showWebsitePreview(page||{editor_mode:"visual"},chosen));
  const toggle=$("#toggle-editor-mode",panel);toggle.textContent=page?.editor_mode==="code"?"Switch to template editor":"Switch to code editor";toggle.addEventListener("click",async()=>{const {error}=await supabase.from("yukou_blog_pages").update({editor_mode:page?.editor_mode==="code"?"visual":"code"}).eq("id",page.id);if(error){toast(error.message);return;}host.replaceChildren();await renderDashboard(host);});
  const editor=$("#website-editor",panel);if(!page){editor.textContent="Your homepage is missing. Refresh or contact support.";host.append(panel);return;}
  if(page.editor_mode==="code"){
-  editor.innerHTML='<section class="editor-panel"><h3>Code editor</h3><p>Edit your homepage HTML, CSS and JavaScript. Preview your changes before saving or publishing.</p><div class="editor-fields"><div class="code-field code-html"><label for="source-html">HTML</label><textarea id="source-html" spellcheck="false"></textarea></div><div class="code-field"><label for="source-css">CSS</label><textarea id="source-css" spellcheck="false"></textarea></div><div class="code-field"><label for="source-js">JavaScript</label><textarea id="source-js" spellcheck="false"></textarea></div></div><div class="editor-actions"><button class="button button-dark" id="save-source" type="button">Save code</button><button class="button button-light" id="preview-source" type="button">Preview changes</button></div><p class="form-message" id="editor-message" role="status"></p></section>';
+  editor.innerHTML='<section class="editor-panel"><h3>Code editor</h3><p>Edit your homepage HTML, CSS and JavaScript. Preview your changes before saving or publishing.</p><div class="editor-workspace"><div class="editor-fields"><div class="code-field code-html"><label for="source-html">HTML</label><textarea id="source-html" spellcheck="false"></textarea></div><div class="code-field"><label for="source-css">CSS</label><textarea id="source-css" spellcheck="false"></textarea></div><div class="code-field"><label for="source-js">JavaScript</label><textarea id="source-js" spellcheck="false"></textarea></div></div><div class="live-preview-pane"><div class="live-preview-heading">Live preview <span>Updates as you type</span></div><iframe id="editor-live-preview" title="Live website preview" sandbox="allow-scripts"></iframe></div></div><div class="editor-actions"><button class="button button-dark" id="save-source" type="button">Save code</button><button class="button button-light" id="preview-source" type="button">Preview changes</button></div><p class="form-message" id="editor-message" role="status"></p></section>';
   $("#source-html",editor).value=page.source_html||"";$("#source-css",editor).value=page.source_css||"";$("#source-js",editor).value=page.source_js||"";
+  const liveFrame=$("#editor-live-preview",editor);
+  const updateLive=()=>{liveFrame.srcdoc=makeWebsiteDocument({...page,source_html:$("#source-html",editor).value,source_css:$("#source-css",editor).value,source_js:$("#source-js",editor).value},chosen);};
+  ["#source-html","#source-css","#source-js"].forEach(selector=>$(selector,editor).addEventListener("input",updateLive));updateLive();
   $("#preview-source",editor).addEventListener("click",()=>showWebsitePreview({...page,source_html:$("#source-html",editor).value,source_css:$("#source-css",editor).value,source_js:$("#source-js",editor).value},chosen));
   $("#save-source",editor).addEventListener("click",async()=>{const b=$("#save-source",editor),m=$("#editor-message",editor);b.disabled=true;m.textContent="Saving your code…";const {error}=await supabase.from("yukou_blog_pages").update({source_html:$("#source-html",editor).value,source_css:$("#source-css",editor).value,source_js:$("#source-js",editor).value,updated_at:new Date().toISOString()}).eq("id",page.id);b.disabled=false;m.textContent=error?error.message:"Saved. Preview your latest changes whenever you're ready.";if(!error)toast("Your code has been saved.");});
  }else{
-  editor.innerHTML='<section class="editor-panel"><h3>Customize your template</h3><p>Update your homepage text. Switch to the code editor whenever you want full control.</p><div class="visual-editor-grid"><label>Homepage heading<input id="visual-heading" maxlength="120"></label><label>Introduction<textarea id="visual-intro" rows="4"></textarea></label></div><div class="editor-actions"><button class="button button-dark" id="save-visual" type="button">Save changes</button><button class="button button-light" id="preview-visual" type="button">Preview changes</button></div><p class="form-message" id="editor-message" role="status"></p></section>';
+  editor.innerHTML='<section class="editor-panel"><h3>Customize your template</h3><p>Update your homepage text. Switch to the code editor whenever you want full control.</p><div class="visual-editor-workspace"><div class="visual-editor-grid"><label>Homepage heading<input id="visual-heading" maxlength="120"></label><label>Introduction<textarea id="visual-intro" rows="4"></textarea></label></div><div class="live-preview-pane"><div class="live-preview-heading">Live preview <span>Updates as you type</span></div><iframe id="visual-live-preview" title="Live website preview" sandbox="allow-scripts"></iframe></div></div><div class="editor-actions"><button class="button button-dark" id="save-visual" type="button">Save changes</button><button class="button button-light" id="preview-visual" type="button">Preview changes</button></div><p class="form-message" id="editor-message" role="status"></p></section>';
   $("#visual-heading",editor).value=page.content?.blocks?.[0]?.title||blog.title;$("#visual-intro",editor).value=page.content?.blocks?.[0]?.text||blog.description||"";
+  const visualFrame=$("#visual-live-preview",editor);
+  const updateVisualPreview=()=>{visualFrame.srcdoc=makeWebsiteDocument({...page,title:$("#visual-heading",editor).value,content:{blocks:[{title:$("#visual-heading",editor).value,text:$("#visual-intro",editor).value}]}},chosen);};
+  $("#visual-heading",editor).addEventListener("input",updateVisualPreview);$("#visual-intro",editor).addEventListener("input",updateVisualPreview);updateVisualPreview();
   $("#preview-visual",editor).addEventListener("click",()=>showWebsitePreview({...page,title:$("#visual-heading",editor).value,content:{blocks:[{title:$("#visual-heading",editor).value,text:$("#visual-intro",editor).value}]}},chosen));
   $("#save-visual",editor).addEventListener("click",async()=>{const b=$("#save-visual",editor),m=$("#editor-message",editor),title=$("#visual-heading",editor).value.trim(),intro=$("#visual-intro",editor).value.trim();b.disabled=true;m.textContent="Saving your page…";const {error}=await supabase.from("yukou_blog_pages").update({title,content:{blocks:[{type:"hero",title,text:intro}]},updated_at:new Date().toISOString()}).eq("id",page.id);b.disabled=false;m.textContent=error?error.message:"Your homepage has been saved.";if(!error)toast("Your template changes are saved.");});
  }
