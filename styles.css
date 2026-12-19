@@ -152,3 +152,16 @@ body,button,input,textarea,select{font-family:"Fustat",sans-serif!important;font
 @media(max-width:850px){.home-hero{grid-template-columns:1fr minmax(260px,.8fr);gap:25px;min-height:440px}.home-hero h1{font-size:clamp(54px,7vw,76px)}.hero-art{min-height:300px}.hero-art-window{min-height:265px}.hero-window-content{padding:22px}.suggestion-art{height:155px}}
 @media(max-width:650px){.home-hero{grid-template-columns:1fr;gap:30px;padding:45px 0 48px}.home-hero h1{font-size:clamp(55px,12vw,82px);letter-spacing:-3px}.hero-description{font-size:13px;margin:23px 0}.hero-art{min-height:300px;margin:0 10px}.hero-art-window{width:min(88%,390px)}.hero-art-orbit{right:1%;top:0}.home-discover-section,.home-start-section{padding-top:45px}.home-section-heading{gap:16px;align-items:flex-start;flex-direction:column}.home-section-heading h2{font-size:32px}.home-section-heading .text-link{padding:0}.suggestion-grid{grid-template-columns:1fr}.suggestion-card{display:grid;grid-template-columns:minmax(120px,.8fr) minmax(0,1.2fr)}.suggestion-art{height:100%;min-height:170px;border:0;border-right:2px solid #000}.suggestion-copy{padding:18px 15px}.suggestion-copy small{min-height:0}.blog-feed-card{grid-template-columns:54px minmax(0,1fr);gap:13px;padding:16px}.feed-avatar{width:52px;height:52px;border-radius:15px}.feed-tag{grid-column:2;justify-self:start}.page-footer{flex-wrap:wrap;gap:10px}.page-footer a{margin-left:0}}
 @media(max-width:420px){.home-hero h1{font-size:51px}.hero-primary{padding:13px 16px}.suggestion-card{grid-template-columns:105px minmax(0,1fr)}.suggestion-art{min-height:175px}.suggestion-copy strong{font-size:18px}}
+
+/* Platform-wide Yukou identity */
+.platform-logo{display:block;max-width:190px;max-height:52px;width:auto;height:auto;object-fit:contain}
+.brand .brand-word{font-family:"Fustat",Arial,sans-serif;font-weight:800;font-size:28px;letter-spacing:-1px;color:var(--ink)}
+.platform-branding-panel{max-width:720px;padding:28px;border:2px solid #171717;border-radius:22px;box-shadow:5px 5px 0 #171717;display:grid;gap:14px}
+.platform-branding-panel h2{margin:0;font-size:26px}
+.platform-branding-panel>p{margin:0 0 8px;line-height:1.6;color:#666}
+.platform-branding-panel label{font-weight:800;margin-top:8px}
+.platform-branding-panel input[type=file]{width:100%;padding:14px;border:2px solid #171717;border-radius:12px;background:#fff}
+.platform-branding-preview{padding:18px;border:1px solid #ddd;border-radius:14px;display:grid;gap:12px}
+.platform-branding-preview>span{font-size:12px;color:#666}
+#platform-logo-preview{min-height:54px;display:flex;align-items:center}
+#platform-logo-preview strong{font-size:27px;font-weight:800}
