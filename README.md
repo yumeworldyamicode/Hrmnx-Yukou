@@ -21,6 +21,15 @@ Yukou is an Hrmnx creative blogging platform: a home for personal websites, stor
 - Six starter templates are seeded.
 - See [Supabase setup](supabase/README.md) and [architecture](docs/architecture.md).
 
+## Phase 2 — Blog Studio
+
+- Browser sign-in uses Supabase email magic links against the existing KiKi Auth project, with account creation disabled (`shouldCreateUser: false`).
+- Yukou profiles reuse the signed-in `auth.users.id`; usernames are unique and stored in `yukou_profiles`.
+- The first website is created as a private draft using one of the six seeded templates. A home page is created alongside it.
+- Publishing is a separate, explicit action. Public pages are only exposed after the owner chooses to publish.
+- The browser uses the project's publishable key only; no service-role key is present in the frontend.
+- Add the deployed Yukou origin to Supabase Auth's allowed redirect URLs before testing magic-link sign-in.
+
 ## Local preview
 
 Open `index.html` directly in a browser, or serve the repository with any static HTTP server.
