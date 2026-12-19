@@ -76,3 +76,10 @@ body p,body small,body label,body a,body h1,body h2,body h3,body h4,body span,bo
 .button-light,.template-select,.creation-mode,.creation-template-option,.header-search{background:#fff!important;color:#000!important;border-color:#000!important}
 .feed-avatar{background:#fff!important;color:#000!important;border-color:#000!important}
 .account-profile-editor{background:#fff!important;border-color:#000!important}
+
+/* Figma typography: Fustat Semibold for the interface, Extrabold for reaction totals. */
+:root{font-family:"Fustat",sans-serif;font-weight:600}
+*,*::before,*::after{font-family:"Fustat",sans-serif!important}
+body,button,input,textarea,select{font-family:"Fustat",sans-serif!important;font-weight:600}
+.brand-mark,.brand-word{font-family:"Fustat",sans-serif!important;font-weight:800}
+.reaction-count,.reaction-total,.blog-reaction-count,.post-reaction-count,.feed-stat-count,.reaction-number{font-family:"Fustat",sans-serif!important;font-weight:800!important}
