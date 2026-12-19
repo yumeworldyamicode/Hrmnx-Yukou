@@ -8,6 +8,7 @@ Yukou shares the existing Hrmnx KiKi Supabase project (`bftgnubawqwvpbqkldpm`). 
 - `20261219150505_yukou_phase1_rls_hardening.sql`: ensure public reads only include published content on public blogs, and constrain comment visibility and author moderation.
 - `20261219150612_yukou_comment_identity_guard.sql`: prevent changing comment authorship or moving a comment to a different blog/page/post.
 - `20261219150646_yukou_comment_target_scope.sql`: ensure new comments target a published post/page in the same public blog.
+- `20261219193000_yukou_oc_universes.sql`: universes, character profiles, universe membership, character relationships, and owner/public RLS.
 
 ## Security boundaries
 
