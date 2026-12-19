@@ -180,14 +180,32 @@ function renderDashboard(host) {
 async function setPublication(makePublic) {
   if(makePublic&&!confirm("Publish this website publicly? Anyone will be able to visit /@"+profile.username+"."))return;
   const status=makePublic?"published":"draft";
+  if(makePublic) {
+    const {data:home,error:homeError}=await supabase.from("yukou_blog_pages").select("id").eq("blog_id",blog.id).eq("path","/").maybeSingle();
+    if(homeError){toast(homeError.message);return;}
+    if(!home) {
+      const {error:createError}=await supabase.from("yukou_blog_pages").insert({
+        blog_id:blog.id,path:"/",title:"Home",page_kind:"home",editor_mode:"visual",
+        content:{blocks:[{type:"hero",title:blog.title,text:blog.description||"Welcome to my little corner of the internet."}]},
+        publication_status:"draft",sort_order:0
+      });
+      if(createError){toast("Your home page could not be prepared: "+createError.message);return;}
+    }
+    const {error:pageError}=await supabase.from("yukou_blog_pages").update({
+      publication_status:"published",published_at:new Date().toISOString()
+    }).eq("blog_id",blog.id);
+    if(pageError){toast("Your home page could not be published: "+pageError.message);return;}
+  }
   const {error}=await supabase.from("yukou_blogs").update({
     publication_status:status,visibility:makePublic?"public":"private",published_at:makePublic?new Date().toISOString():null
   }).eq("id",blog.id).eq("owner_id",user.id);
   if(error){toast(error.message);return;}
-  const pageUpdate=await supabase.from("yukou_blog_pages").update({
-    publication_status:status,published_at:makePublic?new Date().toISOString():null
-  }).eq("blog_id",blog.id);
-  if(pageUpdate.error)toast("Website status changed; the home page needs attention: "+pageUpdate.error.message);
+  if(!makePublic) {
+    const {error:pageError}=await supabase.from("yukou_blog_pages").update({
+      publication_status:"draft",published_at:null
+    }).eq("blog_id",blog.id);
+    if(pageError){toast("Website is private, but the page status needs attention: "+pageError.message);return;}
+  }
   await refreshAccount();toast(makePublic?"Your website is now public.":"Your website is private again.");
 }
 async function renderPublicBlog(username) {
