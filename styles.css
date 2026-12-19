@@ -70,3 +70,5 @@
 .public-blog-intro{margin-top:50px;padding-top:25px;border-top:1px solid #eee}
 @media(max-width:700px){.creation-templates,.template-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.template-art{height:90px}.template-gallery .template-art{height:110px}.auth-card{padding:29px 23px}.blog-dashboard-top{display:block}.draft-pill{display:inline-block;margin-top:14px}}
 @media(max-width:430px){.creation-templates,.template-gallery{grid-template-columns:1fr}.creation-template-option .template-art{height:75px}.template-gallery .template-art{height:95px}}
+
+/* test */
