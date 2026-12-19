@@ -180,8 +180,25 @@ async function refreshAccount() {
 function templateCard(item) {
   const card=document.createElement("article");
   card.className="template-card";
-  const art=document.createElement("div"); art.className="template-art";
-  art.style.background=item.preview_color||"#eee8f0"; art.textContent=item.name;
+  const art=document.createElement("div"); art.className="template-art template-art-preview";
+  const previews={
+    "poem-doll":'<div class="preview-poem"><b>little poems</b><span>an archive of words</span><i></i><i></i></div>',
+    "lace-picnic":'<div class="preview-lace"><b>my diary</b><span>────────────</span><section><i></i><i></i><i></i></section><small>notes & memories</small></div>',
+    "decoden-dream":'<div class="preview-deco"><b>hello, world!</b><section><i>♡</i><i>✿</i><i>☆</i></section><span>little favourites</span></div>',
+    "aioi-archive":'<div class="preview-aioi"><b>index / 01</b><section><i></i><i></i><i></i></section><span>journal · archive · links</span></div>',
+    "soft-journal":'<div class="preview-journal"><b>dear diary</b><span>today, and other things</span><i></i><i></i></div>',
+    "independent-web":'<div class="preview-web"><b>WELCOME!</b><section><i></i><i></i><i></i></section><span>links / guestbook / about</span></div>',
+    "scrapbook":'<div class="preview-scrap"><i></i><i></i><b>little collection</b><span>bits & pieces</span></div>',
+    "literary":'<div class="preview-literary"><b>Collected thoughts</b><span>notes on ordinary life</span><i></i><i></i></div>',
+    "character-archive":'<div class="preview-character"><b>CHARACTER INDEX</b><section><i></i><i></i><i></i></section><span>profiles & lore</span></div>',
+    "minimal-home":'<div class="preview-minimal"><b>hello.</b><span>a personal website</span><i></i></div>',
+    "field-notes":'<div class="preview-field"><b>Field notes</b><span>observations / 01</span><i></i><i></i></div>',
+    "tiny-museum":'<div class="preview-museum"><b>Small collection</b><section><i></i><i></i><i></i></section><span>objects & stories</span></div>',
+    "night-library":'<div class="preview-night"><b>Night Library</b><span>catalogue / journal</span><i></i><i></i></div>',
+    "postcard-club":'<div class="preview-postcard"><b>Postcards</b><span>greetings from here</span><i></i><i></i></div>'
+  };
+  art.style.background=item.preview_color||"#eee8f0";
+  art.innerHTML=previews[item.template_key]||'<div class="preview-journal"><b>'+escapeHTML(item.name)+'</b><span>'+escapeHTML(item.category||"personal")+'</span><i></i></div>';
   const meta=document.createElement("div"); meta.className="template-meta";
   const title=document.createElement("h3"); title.textContent=item.name;
   const category=document.createElement("span"); category.textContent=item.category;
@@ -215,7 +232,7 @@ function renderStudio(selectedKey="") {
 }
 function renderProfileSetup(host) {
   const panel=document.createElement("section");panel.className="setup-panel";
-  panel.innerHTML='<p class="eyebrow">FIRST, YOUR NAME</p><h2>Make a little space for yourself.</h2><p>Your username becomes your Yukou address. Use letters, numbers, underscores and hyphens.</p>';
+  panel.innerHTML='<h2>Make a little space for yourself.</h2><p>Your username becomes your Yukou address. Use letters, numbers, underscores and hyphens.</p>';
   const form=document.createElement("form");form.className="setup-form";
   form.innerHTML='<label for="yukou-username">Username</label><div class="username-field"><span>@</span><input id="yukou-username" name="username" minlength="3" maxlength="30" pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{2,29}" autocomplete="username" placeholder="yourname" required></div><label for="yukou-display-name">Display name <span>(optional)</span></label><input id="yukou-display-name" name="display_name" maxlength="60" placeholder="What should people call you?"><p class="form-hint">Your public address will look like /@yourname.</p><button class="button button-dark" type="submit">Continue to Blog Studio →</button><p class="form-message" role="status"></p>';
   form.addEventListener("submit",async event=>{
@@ -232,7 +249,7 @@ function renderProfileSetup(host) {
   panel.append(form);host.append(panel);
 }
 function renderBlogCreation(host,selectedKey=""){
- const panel=document.createElement("section");panel.className="setup-panel blog-create-panel";panel.innerHTML='<p class="eyebrow">YOUR FIRST WEBSITE</p><h2>How would you like to make it?</h2><p>Start with a ready-made design, or build a blank page with your own HTML, CSS and JavaScript. Preview before publishing.</p>';
+ const panel=document.createElement("section");panel.className="setup-panel blog-create-panel";panel.innerHTML='<h2>How would you like to make it?</h2><p>Start with a ready-made design, or build a blank page with your own HTML, CSS and JavaScript. Preview before publishing.</p>';
  const form=document.createElement("form");form.className="setup-form";form.innerHTML='<label for="blog-title">Website title</label><input id="blog-title" name="title" maxlength="120" placeholder="A little corner of the internet" required><label for="blog-description">A short description <span>(optional)</span></label><textarea id="blog-description" name="description" rows="2" maxlength="240" placeholder="A few words about your website…"></textarea><div class="creation-mode-tabs"><button class="creation-mode selected" type="button" data-mode="template"><svg class="icon"><use href="#i-template"/></svg><span><strong>Use a template</strong><small>Choose a design and customize its content.</small></span></button><button class="creation-mode" type="button" data-mode="code"><svg class="icon"><use href="#i-code"/></svg><span><strong>Write your own code</strong><small>Start with a blank HTML, CSS and JS editor.</small></span></button></div><div id="creation-template-wrap"><label>Choose a template</label><div class="creation-templates" id="creation-templates"></div></div><div class="privacy-note"><strong>Private draft by default</strong><span>Your website stays private until you choose to publish it.</span></div><button class="button button-dark" type="submit">Create my website</button><p class="form-message" role="status"></p>';
  let mode="template";const choices=$("#creation-templates",form),wrap=$("#creation-template-wrap",form);
  templates.forEach(item=>{const label=document.createElement("label");label.className="creation-template-option";const radio=document.createElement("input");radio.type="radio";radio.name="template_key";radio.value=item.template_key;radio.checked=item.template_key===selectedKey||(!selectedKey&&item.template_key==="soft-journal");label.append(radio,templateCard(item));radio.addEventListener("change",()=>$$(".creation-template-option",choices).forEach(n=>n.classList.toggle("chosen",n===label)));if(radio.checked)label.classList.add("chosen");choices.append(label);});
@@ -250,10 +267,16 @@ function renderVisualTemplate(page,chosen,logo){
  const title=escapeHTML(page?.content?.blocks?.[0]?.title||page?.title||blog?.title||"My little corner");
  const intro=escapeHTML(page?.content?.blocks?.[0]?.text||blog?.description||"Welcome to my little corner of the internet.");
  const siteTitle=escapeHTML(blog?.title||"My website");
- if(layout==="poem-doll")return `<main class="site theme-poem"><header class="poem-head">${logo}<div><b>${siteTitle}</b></div><nav>home　 poems　 about　 archive</nav></header><section class="poem-intro"><p class="tiny-note">a small collection of words</p><h1>${title}</h1><p>${intro}</p></section><section class="poem-columns"><article><h2>little things, written down</h2><p>Some days are made of ordinary moments. This is a place to keep them.</p><blockquote>“A quiet page for the things you want to remember.”</blockquote></article><aside><b>the archive</b><p>poems · diary · fragments</p><p>currently collecting little thoughts.</p></aside></section></main>`;
+ if(layout==="poem-doll")return `<main class="site theme-poem"><header class="poem-head">${logo}<div><b>${siteTitle}</b></div><nav>home　 poems　 about　 archive</nav></header><section class="poem-intro"><h1>${title}</h1><p>${intro}</p></section><section class="poem-columns"><article><h2>little things, written down</h2><p>Some days are made of ordinary moments. This is a place to keep them.</p><blockquote>“A quiet page for the things you want to remember.”</blockquote></article><aside><b>the archive</b><p>poems · diary · fragments</p><p>currently collecting little thoughts.</p></aside></section></main>`;
  if(layout==="lace-picnic")return `<main class="site theme-lace"><header class="lace-head">${logo}<div><h1>${siteTitle}</h1><p>notes from a little corner</p></div><nav>HOME　 DIARY　 ABOUT　 LINKS</nav></header><section class="lace-layout"><aside><div class="lace-profile"><b>hello there!</b><p>${intro}</p></div><div class="lace-menu"><b>little menu</b><p>my diary</p><p>favourites</p><p>guestbook</p></div></aside><article><h2>${title}</h2><p>${intro}</p><div class="lace-entry"><b>a note to the internet</b><p>This is your own little space. Add entries, photographs, favourite links and anything you would like to keep.</p></div></article></section></main>`;
  if(layout==="decoden")return `<main class="site theme-deco"><header class="deco-head">${logo}<div><h1>${siteTitle}</h1><p>made with a little imagination</p></div></header><section class="deco-welcome"><h2>${title}</h2><p>${intro}</p></section><section class="deco-widgets"><article><b>ABOUT ME</b><p>A tiny introduction, favourite things and current obsessions.</p></article><article><b>MY DIARY</b><p>Little updates, daily notes and recent discoveries.</p></article><article><b>FAVOURITES</b><p>Music, books, websites and things worth sharing.</p></article></section></main>`;
  if(layout==="aioi")return `<main class="site theme-aioi"><header class="aioi-head">${logo}<b>${siteTitle}</b><nav>index　 journal　 about</nav></header><section class="aioi-layout"><article><h1>${title}</h1><p>${intro}</p><hr><h2>recent notes</h2><p>01　A little introduction</p><p>02　Things I have been enjoying</p><p>03　A collection of small moments</p></article><aside><b>PROFILE</b><p>A personal website and a quiet archive of things I like.</p><b>ELSEWHERE</b><p>links　archive　contact</p></aside></section></main>`;
+
+ if(layout==="field-notes")return '<main class="site theme-field"><header>'+logo+'<b>'+siteTitle+'</b><nav>field log　 entries　 about</nav></header><section class="field-intro"><h1>'+title+'</h1><p>'+intro+'</p></section><section class="field-columns"><article><h2>Recent observations</h2><p>Keep a record of places, ideas, references and everyday discoveries.</p><blockquote>“Pay attention to what catches your eye.”</blockquote></article><aside><b>Notebook</b><p>Index / Notes / Reading list</p><hr><p>Updated whenever something is worth keeping.</p></aside></section></main>';
+ if(layout==="tiny-museum")return '<main class="site theme-museum"><header>'+logo+'<b>'+siteTitle+'</b><nav>collection　 about　 index</nav></header><section class="museum-intro"><h1>'+title+'</h1><p>'+intro+'</p></section><section class="museum-grid"><article><i>01</i><b>Collected objects</b><p>Small things with stories attached.</p></article><article><i>02</i><b>Visual references</b><p>Images, colours and things to remember.</p></article><article><i>03</i><b>Field recordings</b><p>Notes from the world outside.</p></article></section></main>';
+ if(layout==="night-library")return '<main class="site theme-night"><header>'+logo+'<b>'+siteTitle+'</b><nav>catalogue　 journal　 about</nav></header><section class="night-intro"><h1>'+title+'</h1><p>'+intro+'</p></section><section class="night-list"><h2>From the shelves</h2><p><span>01</span> Notes from the margins</p><p><span>02</span> A collection of fragments</p><p><span>03</span> Things read and remembered</p></section></main>';
+ if(layout==="postcard-club")return '<main class="site theme-postcard"><header>'+logo+'<b>'+siteTitle+'</b><nav>postcards　 diary　 about</nav></header><section class="postcard-intro"><div><h1>'+title+'</h1><p>'+intro+'</p></div><aside>GREETINGS<br>FROM<br>MY CORNER</aside></section><section class="postcard-note"><b>A note for today</b><p>Little updates, places, favourite things and messages from wherever you happen to be.</p></section></main>';
+
  return `<main class="site"><header>${logo}<b>${siteTitle}</b><nav>home　 about　 archive</nav></header><section class="hero"><small>${escapeHTML(chosen?.category||"PERSONAL WEBSITE")}</small><h1>${title}</h1><p>${intro}</p></section><section class="note"><h2>hello, internet.</h2><p>This is your homepage. Add your own words, links and little discoveries.</p></section></main>`;
 }
 function makeWebsiteDocument(page,chosen){
