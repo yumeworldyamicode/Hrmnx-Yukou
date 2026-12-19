@@ -49,15 +49,44 @@
     </header>
     <main class="main-content">
       <section class="page-view active-view home-view" id="view-home">
-        <div class="home-intro"><p class="eyebrow">A PERSONAL CORNER OF THE INTERNET</p><h1>Discover<span class="title-period">.</span></h1><p class="welcome-subtitle">Blogs, little worlds, collections and stories made by people like you.</p></div>
-        <div class="home-section-heading"><div><p class="eyebrow">OUT THERE ON YUKOU</p><h2>Freshly discovered</h2></div><a class="text-link" href="#discover" data-view="discover">Explore all <svg class="icon"><use href="#i-arrow"/></svg></a></div>
-        <div class="discover-blog-feed" id="discover-blog-feed"><div class="feed-empty"><svg class="icon"><use href="#i-sparkle"/></svg><strong>Good things take time.</strong><span>Public blogs will appear here as people make their corners.</span></div></div>
-        <div class="home-section-heading like-heading"><div><p class="eyebrow">A PLACE TO BEGIN</p><h2>You might like...</h2></div></div>
-        <div class="suggestion-grid">
-          <button class="suggestion-card suggestion-template" type="button" data-view="templates"><span class="suggestion-art art-journal"><svg class="icon"><use href="#i-book"/></svg></span><span class="suggestion-copy"><strong>Find your blog style</strong><small>Browse templates and make one yours.</small><span class="suggestion-link">Explore templates <svg class="icon"><use href="#i-arrow"/></svg></span></span></button>
-          <button class="suggestion-card suggestion-code" type="button" data-view="my-blog"><span class="suggestion-art art-code"><svg class="icon"><use href="#i-code"/></svg></span><span class="suggestion-copy"><strong>Build it your way</strong><small>Start from a blank page and write your own code.</small><span class="suggestion-link">Open Blog Studio <svg class="icon"><use href="#i-arrow"/></svg></span></span></button>
-          <button class="suggestion-card suggestion-world" type="button" data-view="characters"><span class="suggestion-art art-world"><svg class="icon"><use href="#i-sparkle"/></svg></span><span class="suggestion-copy"><strong>Make a whole world</strong><small>Keep your characters, stories and ideas together.</small><span class="suggestion-link">Visit OC Studio <svg class="icon"><use href="#i-arrow"/></svg></span></span></button>
+        <div class="home-hero">
+          <div class="home-hero-copy">
+            <p class="hero-overline">A HOME FOR YOUR IDEAS</p>
+            <h1>Make a little<br><span>world of your own.</span></h1>
+            <p class="hero-description">A place for your blog, your stories, your characters, and all the things that make the internet feel personal.</p>
+            <div class="hero-actions">
+              <button class="hero-primary" type="button" data-view="my-blog">Make your blog <svg class="icon"><use href="#i-arrow"/></svg></button>
+              <a class="hero-secondary" href="#discover" data-view="discover">Wander around</a>
+            </div>
+          </div>
+          <div class="hero-art" aria-label="A playful illustration of a personal webpage">
+            <div class="hero-art-window">
+              <div class="hero-window-bar"><span></span><span></span><span></span><b>my little corner</b></div>
+              <div class="hero-window-content">
+                <div class="hero-mini-mark">hello,<br>internet<span>!</span></div>
+                <div class="hero-mini-line"></div>
+                <div class="hero-mini-grid"><i></i><i></i><i></i></div>
+                <div class="hero-mini-note">made with care<br>and a little bit of magic</div>
+              </div>
+            </div>
+            <span class="hero-art-caption">YOUR SPACE. YOUR RULES.</span>
+            <span class="hero-art-orbit" aria-hidden="true">✳</span>
+          </div>
         </div>
+
+        <section class="home-discover-section">
+          <div class="home-section-heading"><div><span class="section-index">01 / THE COMMUNITY</span><h2>Out in the world</h2><p>Little corners recently shared on Yukou.</p></div><a class="text-link" href="#discover" data-view="discover">See everything <svg class="icon"><use href="#i-arrow"/></svg></a></div>
+          <div class="discover-blog-feed" id="discover-blog-feed"><div class="feed-empty"><svg class="icon"><use href="#i-sparkle"/></svg><strong>The next little corner could be yours.</strong><span>Public blogs will appear here as people share what they've made.</span></div></div>
+        </section>
+
+        <section class="home-start-section">
+          <div class="home-section-heading"><div><span class="section-index">02 / FIND YOUR WAY</span><h2>Where will you begin?</h2><p>Start with a template, a blank page, or a whole new universe.</p></div></div>
+          <div class="suggestion-grid">
+            <button class="suggestion-card suggestion-template" type="button" data-view="templates"><span class="suggestion-art art-journal"><span class="art-number">01</span><svg class="icon"><use href="#i-book"/></svg><span class="art-decoration">A page<br>to call yours.</span></span><span class="suggestion-copy"><span class="card-kicker">THE EASY START</span><strong>Find your blog style</strong><small>Pick a starting point and make every detail your own.</small><span class="suggestion-link">Browse templates <svg class="icon"><use href="#i-arrow"/></svg></span></span></button>
+            <button class="suggestion-card suggestion-code" type="button" data-view="my-blog"><span class="suggestion-art art-code"><span class="art-number">02</span><svg class="icon"><use href="#i-code"/></svg><span class="art-decoration">Built from<br>your imagination.</span></span><span class="suggestion-copy"><span class="card-kicker">FULL CREATIVE CONTROL</span><strong>Build it your way</strong><small>Start with a blank canvas and bring your own code.</small><span class="suggestion-link">Open Blog Studio <svg class="icon"><use href="#i-arrow"/></svg></span></span></button>
+            <button class="suggestion-card suggestion-world" type="button" data-view="characters"><span class="suggestion-art art-world"><span class="art-number">03</span><svg class="icon"><use href="#i-sparkle"/></svg><span class="art-decoration">Every detail<br>has a story.</span></span><span class="suggestion-copy"><span class="card-kicker">MAKE A UNIVERSE</span><strong>Make a whole world</strong><small>Create characters, collect lore, and connect your stories.</small><span class="suggestion-link">Visit OC Studio <svg class="icon"><use href="#i-arrow"/></svg></span></span></button>
+          </div>
+        </section>
         <footer class="page-footer"><span>yukou.</span><span>A little corner of the internet, by Hrmnx Entertainment.</span><a href="#about">About Yukou</a></footer>
       </section>
       <section class="page-view placeholder-view" id="view-discover"><p class="eyebrow">THE COMMUNITY</p><h1>Discover<span class="title-period">.</span></h1><p class="welcome-subtitle">Find personal websites, stories and little worlds made by the Yukou community.</p><label class="discover-search"><svg class="icon"><use href="#i-search"/></svg><input id="discover-search" type="search" placeholder="Search blogs or creators" autocomplete="off"></label><div id="discover-all-feed" class="discover-blog-feed"><div class="studio-loading">Loading public blogs…</div></div></section>
