@@ -142,10 +142,20 @@ function renderBlogCreation(host,selectedKey=""){
  panel.append(form);host.append(panel);
 }function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function makeWebsiteDocument(page,chosen){
- const code=page?.editor_mode==="code",html=code?(page.source_html||"<main><h1>Your website</h1><p>Start writing HTML.</p></main>"):`<main class="site"><header><b>✳</b><nav>home　 about　 archive</nav></header><section class="hero"><small>${escapeHTML(chosen?.category||"PERSONAL WEBSITE")}</small><h1>${escapeHTML(page?.content?.blocks?.[0]?.title||page?.title||blog?.title||"My little corner")}</h1><p>${escapeHTML(page?.content?.blocks?.[0]?.text||blog?.description||"Welcome to my little corner of the internet.")}</p></section><section class="note"><h2>hello, internet.</h2><p>This is your homepage. Add your own words, links and little discoveries.</p></section></main>`;
+ const code=page?.editor_mode==="code";
+ const html=code?(page.source_html||"<main><h1>Your website</h1><p>Start writing HTML.</p></main>"):`<main class="site"><header><b>Yukou.</b><nav>home　 about　 archive</nav></header><section class="hero"><small>${escapeHTML(chosen?.category||"PERSONAL WEBSITE")}</small><h1>${escapeHTML(page?.content?.blocks?.[0]?.title||page?.title||blog?.title||"My little corner")}</h1><p>${escapeHTML(page?.content?.blocks?.[0]?.text||blog?.description||"Welcome to my little corner of the internet.")}</p></section><section class="note"><h2>hello, internet.</h2><p>This is your homepage. Add your own words, links and little discoveries.</p></section></main>`;
  const css=code?(page.source_css||""):`*{box-sizing:border-box}body{margin:0;padding:28px;background:${chosen?.preview_color||"#f4f1ed"};color:#262326;font:15px/1.7 Georgia,serif}.site{max-width:850px;margin:auto;border:1px solid #b9afb9;background:#fff;padding:30px;min-height:80vh}header{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding-bottom:15px;font:11px Arial}.hero{padding:75px 4vw 55px}.hero h1{font-size:clamp(38px,7vw,68px);line-height:1.05;font-weight:400;margin:12px 0}.hero p{max-width:570px;color:#686068}.note{border-top:1px solid #ddd;padding:25px 4vw}.note h2{font-weight:400}`;
  const js=(page?.source_js||"").replace(/<\/script/gi,"<\\/script");
- return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data: blob:; style-src 'unsafe-inline' https:; font-src https: data:; script-src 'unsafe-inline' https:; connect-src https:; media-src https: data: blob;"><title>${escapeHTML(blog?.title||page?.title||"Yukou website")}</title><style>${css.replace(/<\/style/gi,"<\\/style")}</style></head><body>${html}<script>${js}</script></body></html>`;
+ const extras=`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css.replace(/<\/style/gi,"<\\/style")}</style>`;
+ if(code&&/<html[\s>]/i.test(html)){
+  let doc=html;
+  if(/<head[\s>]/i.test(doc))doc=doc.replace(/<head([^>]*)>/i,match=>match+extras);
+  else doc=doc.replace(/<html([^>]*)>/i,match=>match+"<head>"+extras+"</head>");
+  if(js)doc=/<\/body>/i.test(doc)?doc.replace(/<\/body>/i,"<script>"+js+"</script></body>"):doc+"<script>"+js+"</script>";
+  return doc;
+ }
+ const body=code&&/<body[\s>]/i.test(html)?html.replace(/<body([^>]*)>/i,"<body$1>") : html;
+ return `<!doctype html><html lang="en"><head>${extras}<title>${escapeHTML(blog?.title||page?.title||"Yukou website")}</title></head><body>${body}<script>${js}</script></body></html>`;
 }
 function showWebsitePreview(page,chosen){const d=$("#preview-dialog"),f=$("#website-preview");if(!d||!f){toast("Preview is not available in this browser.");return;}f.srcdoc=makeWebsiteDocument(page,chosen);d.showModal();}
 async function renderDashboard(host){
