@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Confirm your email address</title>
+</head>
+<body style="margin:0;padding:32px 12px;background:#f4f3f0;color:#171717;font-family:Arial,Helvetica,sans-serif;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:560px;margin:0 auto;border-collapse:collapse;background:#ffffff;border:2px solid #171717;">
+    <tr>
+      <td style="padding:22px 26px;border-bottom:2px solid #171717;">
+        <div style="font-family:Georgia,serif;font-size:23px;font-weight:bold;letter-spacing:-.5px;color:#171717;">HRMNX <span style="font-size:10px;font-family:Arial,sans-serif;letter-spacing:2px;font-weight:700;">ENTERTAINMENT</span></div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:34px 26px 18px;">
+        <div style="font-family:Arial,sans-serif;font-size:10px;font-weight:bold;letter-spacing:2px;color:#76617f;">YUKOU ACCOUNT</div>
+        <h1 style="margin:12px 0 12px;font-family:Georgia,serif;font-size:30px;line-height:1.15;font-weight:normal;color:#171717;">Confirm your email address</h1>
+        <p style="margin:0;color:#55514d;font-size:14px;line-height:1.75;">Please confirm this email address to finish creating your Yukou account.</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:14px 26px 30px;">
+        <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;background:#171717;border:2px solid #171717;color:#ffffff;text-decoration:none;font-size:13px;font-weight:bold;">Confirm email address</a>
+        <p style="margin:20px 0 0;color:#77716b;font-size:11px;line-height:1.7;">If the button does not work, copy this link into your browser:<br><span style="color:#5d4b68;word-break:break-all;">{{ .ConfirmationURL }}</span></p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 26px;border-top:1px solid #dedbd6;background:#faf9f7;">
+        <p style="margin:0;color:#77716b;font-size:10px;line-height:1.7;">This is an automated account email from Hrmnx Entertainment. If you did not request this, you can ignore it.</p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
