@@ -100,7 +100,7 @@ function renderStudio(selectedKey="") {
   host.replaceChildren();
   if(!user) {
     const panel=document.createElement("div");panel.className="studio-gate";
-    panel.innerHTML='<div class="studio-gate-mark">y.</div><h2>Your website starts with you.</h2><p>Sign in with the email already linked to your Hrmnx account. Yukou uses that same shared KiKi identity.</p>';
+    panel.innerHTML='<div class="studio-gate-mark">y.</div><h2>Your website starts with you.</h2><p>Create an account or sign in with your email. Yukou uses the same shared Hrmnx identity as KiKi and other connected services.</p>';
     const button=document.createElement("button");button.className="button button-dark";button.textContent="Sign in to continue →";button.addEventListener("click",openAuth);
     panel.append(button);host.append(panel);return;
   }
@@ -240,8 +240,14 @@ function wireUI() {
   $("#auth-form").addEventListener("submit",async event=>{
     event.preventDefault();const email=$("#auth-email").value.trim(),button=$("#auth-submit"),message=$("#auth-message");
     button.disabled=true;message.textContent="Sending your secure sign-in link…";
-    const {error}=await supabase.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:false}});
-    button.disabled=false;message.textContent=error?error.message:"Check your inbox for your sign-in link. It will bring you back to Yukou.";
+    try {
+      const {error}=await supabase.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});
+      message.textContent=error?error.message:"Check your inbox to verify your email and continue to Yukou.";
+    } catch(error) {
+      message.textContent=error?.message||"We could not send the email. Please try again.";
+    } finally {
+      button.disabled=false;
+    }
   });
   $("#auth-signout").addEventListener("click",async()=>{
     const {error}=await supabase.auth.signOut();
