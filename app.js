@@ -91,7 +91,7 @@ function renderTemplates() {
   gallery.replaceChildren();
   templates.forEach(item=>{
     const card=templateCard(item);
-    const button=document.createElement("button"); button.className="template-select"; button.textContent="Use this template →";
+    const button=document.createElement("button"); button.className="template-select"; button.innerHTML='Use this template <svg class="icon"><use href="#i-arrow"/></svg>';
     button.addEventListener("click",()=>{showView("my-blog");renderStudio(item.template_key);});
     card.append(button);gallery.append(card);
   });
