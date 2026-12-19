@@ -29,5 +29,7 @@ The Phase 1 database foundation is live. OC/universe/story relationships, Clear 
 
 - The browser client uses the project URL and publishable API key. The publishable key is public by design; never replace it with a service-role or secret key.
 - Email registration and sign-in use magic links against the existing Auth project with `shouldCreateUser: true`. This creates a first-time identity in the shared Hrmnx Auth project, not a separate Yukou identity system. Existing identities sign in with the same email.
-- Keep email sign-ups enabled and email confirmation enabled in Supabase Auth. Configure `https://yukou.hrmnx.site/**` (and local development URLs if needed) in Auth URL Configuration / allowed redirect URLs. The app redirects to the current Yukou page after verification.
+- Keep email sign-ups and email confirmation enabled. Configure `https://yukou.hrmnx.site/**` (and local development URLs if needed) in Auth URL Configuration / allowed redirect URLs.
+- For the Hrmnx-branded sender, configure custom SMTP in the shared project and set the SMTP sender name to `Hrmnx Entertainment`. The HTML templates in `email-templates/` are ready to paste into the Magic Link and Confirm Signup template fields.
+- See [email delivery setup](../docs/email-delivery.md) for SPF, DKIM, DMARC, and link-tracking guidance. These are hosted Auth settings and must be applied in Supabase; a repository commit does not change them.
 - The first website is private and a draft. Public publishing is a separate explicit owner action.
