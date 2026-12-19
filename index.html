@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#f7f6f3">
   <meta name="description" content="Yukou is your corner of the internet. Create a blog, build fictional worlds, and share what inspires you.">
   <title>Yukou — Your corner of the internet</title>
+  <script>document.write('<base href="' + (location.pathname.startsWith("/Hrmnx-Yukou") ? "/Hrmnx-Yukou/" : "/") + '">');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <script type="module" src="app.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -20,11 +21,7 @@
         <span class="brand-word">yukou<span class="brand-period">.</span></span>
       </a>
 
-      <button class="profile-switcher" type="button" data-toast="Nemawashi account connection is part of the next setup step.">
-        <span class="avatar avatar-lilac">Y</span>
-        <span class="profile-copy"><strong>Your space</strong><small>Connect Nemawashi</small></span>
-        <span class="chevron">⌄</span>
-      </button>
+      <button class="profile-switcher" id="account-button" type="button" aria-label="Account and sign in"><span class="avatar avatar-lilac" id="account-avatar">Y</span><span class="profile-copy"><strong id="account-name">Your space</strong><small id="account-status">Connect your account</small></span><span class="chevron">⌄</span></button>
 
       <p class="nav-label">YOUR SPACE</p>
       <nav class="primary-nav" aria-label="Main navigation">
@@ -59,7 +56,7 @@
         <div class="topbar-actions">
           <button class="icon-button" type="button" aria-label="Search" data-toast="Search will be available when Discover is connected.">⌕</button>
           <button class="icon-button notification-button" type="button" aria-label="Notifications" data-toast="You're all caught up.">♧<i></i></button>
-          <span class="topbar-avatar">Y</span>
+          <span class="topbar-avatar" id="topbar-avatar">Y</span>
         </div>
       </header>
 
@@ -137,13 +134,8 @@
 
       <section class="page-view placeholder-view" id="view-my-blog">
         <p class="eyebrow">YOUR WEBSITE</p><h1>Blog Studio<span class="title-period">.</span></h1>
-        <p class="welcome-subtitle">Your website can be a journal, an archive, a storybook, or something entirely your own.</p>
-        <div class="studio-choice-grid">
-          <button class="studio-choice" type="button" data-toast="Template selection is coming in the next Blog Studio milestone."><span class="choice-symbol">▧</span><strong>Start with a template</strong><small>Choose a design and make it yours.</small><span class="choice-link">Browse templates →</span></button>
-          <button class="studio-choice" type="button" data-toast="The visual editor is planned for Phase 2."><span class="choice-symbol">✳</span><strong>Visual Builder</strong><small>Build pages with blocks, sections and widgets.</small><span class="choice-link">Open visual builder →</span></button>
-          <button class="studio-choice" type="button" data-toast="The isolated code editor is planned for Phase 2."><span class="choice-symbol">&lt;/&gt;</span><strong>Code Editor</strong><small>Write your own HTML, CSS and JavaScript.</small><span class="choice-link">Open code editor →</span></button>
-        </div>
-        <div class="notice-panel"><span>✧</span><div><strong>One website, two ways to create.</strong><p>Visual Builder and Code Editor will share publishing, pages and asset management, while keeping their editing formats independent.</p></div></div>
+        <p class="welcome-subtitle">Create a personal website that feels like yours. Start with a template, then make it your own.</p>
+        <div id="blog-studio-content"><div class="studio-loading">Loading your Blog Studio…</div></div>
       </section>
 
       <section class="page-view placeholder-view" id="view-characters"><p class="eyebrow">CHARACTER CREATION</p><h1>OC Studio<span class="title-period">.</span></h1><p class="welcome-subtitle">Create original characters, connect their relationships and give them a universe to call home.</p><div class="empty-state"><span class="empty-illustration">♧</span><h2>Your characters are waiting to be imagined.</h2><p>Character profiles, galleries, relationships and universe collections will live here.</p><button class="button button-dark" type="button" data-toast="Character creation is planned for Phase 3.">Create your first OC <span>→</span></button></div></section>
@@ -152,11 +144,15 @@
 
       <section class="page-view placeholder-view" id="view-playlists"><p class="eyebrow">YUKOU × CLEAR</p><h1>Playlists<span class="title-period">.</span></h1><p class="welcome-subtitle">Give your blog, characters and stories a soundtrack with playlists from Clear.</p><div class="empty-state"><span class="empty-illustration">♫</span><h2>A soundtrack for every little world.</h2><p>Clear playlist linking and embeds, including eligible imported songs, are planned for Phase 4.</p></div></section>
 
-      <section class="page-view placeholder-view" id="view-templates"><p class="eyebrow">FIND YOUR STARTING POINT</p><h1>Templates<span class="title-period">.</span></h1><p class="welcome-subtitle">A collection of starting points for all kinds of personal websites.</p><div class="empty-state"><span class="empty-illustration">✳</span><h2>Twenty starting points, one very blank canvas.</h2><p>The first template collection will span personal journals, retro web, scrapbooks, literature, character archives and more.</p></div></section>
+      <section class="page-view placeholder-view" id="view-templates">
+        <p class="eyebrow">FIND YOUR STARTING POINT</p><h1>Templates<span class="title-period">.</span></h1>
+        <p class="welcome-subtitle">Six starting points for personal journals, handmade-web pages, scrapbooks and character archives.</p>
+        <div id="template-gallery" class="template-gallery"><div class="studio-loading">Loading templates…</div></div>
+      </section>
 
       <section class="page-view placeholder-view" id="view-settings"><p class="eyebrow">MAKE YOURSELF AT HOME</p><h1>Settings<span class="title-period">.</span></h1><p class="welcome-subtitle">Your account, blog visibility and creative preferences.</p><div class="empty-state"><span class="empty-illustration">⚙</span><h2>Your settings will live here.</h2><p>Nemawashi account connection and privacy controls will be added with the backend foundation.</p></div></section>
     </main>
   </div>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title"><form class="auth-card" id="auth-form"><button class="dialog-close" id="close-auth" type="button" aria-label="Close">×</button><p class="eyebrow">YOUR YUKOU ACCOUNT</p><h2 id="auth-title">Welcome to your corner.</h2><p class="auth-copy">Sign in with the email already connected to your Hrmnx account. Yukou uses the shared KiKi sign-in identity.</p><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required><button class="button button-dark auth-submit" id="auth-submit" type="submit">Send sign-in link →</button><p class="auth-message" id="auth-message" role="status" aria-live="polite"></p><button class="auth-signout" id="auth-signout" type="button" hidden>Sign out</button></form></dialog><div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

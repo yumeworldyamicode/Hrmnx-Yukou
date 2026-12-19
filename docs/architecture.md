@@ -69,4 +69,15 @@ Store references to Clear playlist/track identifiers and request playback throug
 
 ## Phase 1 boundary
 
-The frontend shell and core database foundation are in place. Authentication UX, profile onboarding, blog creation/publishing APIs, visual/code editors, unlisted-link resolution, public renderer, comments UI, and live discovery are not yet implemented.
+The shared KiKi database foundation and core tables are in place.
+
+## Phase 2 — Blog Studio foundation
+
+- Static browser app connects to the existing KiKi Supabase project using its publishable key.
+- Email magic-link sign-in reuses existing Auth users and disables automatic account creation.
+- Username onboarding writes the authenticated user's UUID to `yukou_profiles`.
+- One private draft blog per account can be created from the six seeded templates, with a matching draft home page.
+- Publishing and unpublishing are explicit owner actions; publication updates the home page and blog visibility.
+- Public `/@username` rendering reads only published public content through RLS.
+
+The full visual builder, code editor, custom page management, post editor, unlisted-link resolver, isolated custom-code renderer, comments UI, and live discovery remain later milestones. A `404.html` fallback is included for GitHub Pages so direct `/@username` requests can boot the app; custom hosting should provide an equivalent fallback/rewrite.
