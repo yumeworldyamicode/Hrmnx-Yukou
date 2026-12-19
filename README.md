@@ -9,13 +9,17 @@ Yukou is an Hrmnx creative blogging platform: a home for personal websites, stor
 - Two creation modes: a visual builder and a code editor.
 - Blog URLs use the path format `/@username`.
 - Blog visibility: public, unlisted, and private.
-- Comments enabled by default, with owner controls planned.
+- Comments enabled by default, with owner controls and moderation.
 - Clear integration for playlists, including songs imported into Clear.
-- Nemawashi is the intended account/authentication integration.
+- Nemawashi is the intended account/authentication integration, using the existing shared KiKi Supabase Auth identities.
 
-## Phase 1
+## Phase 1 status
 
-This repository is being bootstrapped with a static frontend shell and implementation documentation. No production Supabase project, OAuth credentials, or secrets are committed. The only Supabase project currently visible to the connected workspace is named `KiKi`; it is not being modified for Yukou without explicit confirmation.
+- Responsive frontend shell and navigation are in the repository.
+- The Yukou core database schema is applied to the existing KiKi Supabase project.
+- Dedicated `yukou_*` tables and RLS policies are in place for profiles, templates, blogs, pages, posts, and comments.
+- Six starter templates are seeded.
+- See [Supabase setup](supabase/README.md) and [architecture](docs/architecture.md).
 
 ## Local preview
 
@@ -34,6 +38,7 @@ Open `index.html` directly in a browser, or serve the repository with any static
 
 - Never put Supabase secret/service-role keys in browser code.
 - Enforce ownership and visibility in database policies, not only in the UI.
-- Render user-authored code in an isolated origin/sandbox, separate from the authenticated Yukou app.
+- Unlisted and private content is not publicly readable through the Data API; unlisted-link resolution still needs a trusted backend endpoint.
+- Render user-authored code in an isolated environment, separate from the authenticated application origin.
 - Keep unlisted content out of discovery and search indexes.
-- Treat imported audio and Clear playback as governed by Clear's own permissions and policies.
+- Public embeds must respect Clear permissions.
