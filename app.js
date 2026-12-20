@@ -55,10 +55,11 @@ function updateAccount() {
     if(user){accountButton.classList.add("has-account");accountButton.innerHTML=profile?.avatar_url?'<img class="account-avatar-image" src="'+escapeHTML(profile.avatar_url)+'" alt="">':'<svg class="icon"><use href="#i-user"/></svg>';accountButton.setAttribute("aria-label","Open account and profile settings");accountButton.title=display;}
     else{accountButton.classList.remove("has-account");accountButton.textContent="Log in";accountButton.removeAttribute("title");accountButton.setAttribute("aria-label","Log in");}
   }
-  $("#account-name").textContent=display;
-  $("#account-status").textContent=profile?"@"+profile.username:user?"Finish your Yukou profile":"Connect your account";
-  $("#account-avatar").textContent=(display[0]||"Y").toUpperCase();
-  $("#topbar-avatar").textContent=(display[0]||"Y").toUpperCase();
+  const initial=(display[0]||"Y").toUpperCase();
+  const accountName=$("#account-name");if(accountName)accountName.textContent=display;
+  const accountStatus=$("#account-status");if(accountStatus)accountStatus.textContent=profile?"@"+profile.username:user?"Finish your Yukou profile":"Connect your account";
+  const accountAvatar=$("#account-avatar");if(accountAvatar)accountAvatar.textContent=initial;
+  const topbarAvatar=$("#topbar-avatar");if(topbarAvatar)topbarAvatar.textContent=initial;
 }
 function openAuth() {
   $("#auth-message").textContent="";
@@ -301,7 +302,14 @@ function makeWebsiteDocument(page,chosen){
  if(code&&/<body[\s>]/i.test(html)){const doc=`<!doctype html><html lang="en"><head>${extras}<title>${escapeHTML(blog?.title||page?.title||"Yukou website")}</title></head>${html}</html>`;return js&&/<\/body>/i.test(doc)?doc.replace(/<\/body>/i,"<script>"+js+"</script></body>"):doc;}
  return `<!doctype html><html lang="en"><head>${extras}<title>${escapeHTML(blog?.title||page?.title||"Yukou website")}</title></head><body>${html}<script>${js}</script></body></html>`;
 }
-function setPreviewDocument(frame,documentHtml){frame.removeAttribute('srcdoc');frame.srcdoc=documentHtml;}
+function setPreviewDocument(frame,documentHtml){
+ if(!frame)return;
+ // Navigate through a fresh blank document before every render. Reassigning an
+ // identical srcdoc directly can leave Chromium showing the previous empty frame.
+ frame.onload=null;
+ frame.addEventListener("load",()=>{frame.onload=null;frame.srcdoc=documentHtml;},{once:true});
+ frame.srcdoc="<!doctype html><html><head><meta charset=\"utf-8\"></head><body></body></html>";
+}
 async function showRepositoryPreview(blogId,frame){
  const {data:files,error}=await supabase.from("yukou_blog_files").select("path,name,kind,content,storage_path").eq("blog_id",blogId).order("path");
  if(error){toast("Preview could not load: "+error.message);return;}
@@ -461,7 +469,7 @@ async function renderPublicBlog(username){
  }
  let documentHtml=makeWebsiteDocument(pageToRender,chosen);
  if(!indexFile&&postMarkup)documentHtml=documentHtml.replace("</body>",postStyles+'<section class="yukou-posts">'+postMarkup+'</section></body>');
- frame.srcdoc=documentHtml;main.replaceChildren(frame);
+ setPreviewDocument(frame,documentHtml);main.replaceChildren(frame);
 }
 async function loadDiscoverFeed(){
  const targets=[$("#discover-blog-feed"),$("#discover-all-feed")].filter(Boolean);if(!targets.length)return;
