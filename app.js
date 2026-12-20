@@ -344,13 +344,13 @@ async function openBlogDesktop(homePage){
    const source=escapeHTML(code.value),type=lang(active?.name);
    let html=source;
    if(type==="HTML"){
-    html=source.replace(/(&lt;!--[\\s\\S]*?--&gt;)|(&lt;\\/?[a-zA-Z][\\w:-]*\\b[^&]*?&gt;)/g,(whole,comment)=>{
+    html=source.replace(/(&lt;!--[\s\S]*?--&gt;)|(&lt;\/?[a-zA-Z][\w:-]*\b[^&]*?&gt;)/g,(whole,comment)=>{
      if(comment)return token("comment",comment);
-     return whole.replace(/^(&lt;\\/?)([a-zA-Z][\\w:-]*)/,(_,open,name)=>open+token("tag",name))
-      .replace(/([\\w:-]+)(=)(&quot;.*?&quot;|[^\\s&]+)/g,(_,name,eq,value)=>token("attr",name)+eq+token("string",value));
+     return whole.replace(/^(&lt;\/?)([a-zA-Z][\w:-]*)/,(_,open,name)=>open+token("tag",name))
+      .replace(/([\w:-]+)(=)(&quot;.*?&quot;|[^\s&]+)/g,(_,name,eq,value)=>token("attr",name)+eq+token("string",value));
     });
    }else if(type==="CSS"){
-    html=source.replace(/(\\/\\*[\\s\\S]*?\\*\\/)|(&quot;.*?&quot;)|('[^']*')|([^{}]+)(?=\\{)|([a-z-]+)(?=\\s*:)|(#[0-9a-fA-F]{3,8}|\\b\\d+(?:px|rem|em|%)?\\b)/gi,(whole,comment,doubleString,singleString,selector,property,value)=>{
+    html=source.replace(/(\/\*[\s\S]*?\*\/)|(&quot;.*?&quot;)|('[^']*')|([^{}]+)(?=\{)|([a-z-]+)(?=\s*:)|(#[0-9a-fA-F]{3,8}|\b\d+(?:px|rem|em|%)?\b)/gi,(whole,comment,doubleString,singleString,selector,property,value)=>{
      if(comment)return token("comment",comment);
      if(doubleString||singleString)return token("string",whole);
      if(selector)return token("selector",selector);
@@ -359,7 +359,7 @@ async function openBlogDesktop(homePage){
      return whole;
     });
    }else if(type==="JavaScript"||type==="JSON"){
-    html=source.replace(/(\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*$)|(&quot;.*?&quot;|'[^']*')|\\b(const|let|var|function|return|if|else|new|class|async|await|import|export|from|default|true|false|null|undefined)\\b|\\b(\\d+(?:\\.\\d+)?)\\b/gm,(whole,comment,stringValue,keyword,number)=>{
+    html=source.replace(/(\/\*[\s\S]*?\*\/|\/\/[^\n]*$)|(&quot;.*?&quot;|'[^']*')|\b(const|let|var|function|return|if|else|new|class|async|await|import|export|from|default|true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b/gm,(whole,comment,stringValue,keyword,number)=>{
      if(comment)return token("comment",comment);
      if(stringValue)return token("string",stringValue);
      if(keyword)return token("key",keyword);
@@ -367,7 +367,7 @@ async function openBlogDesktop(homePage){
      return whole;
     });
    }
-   highlight.innerHTML=html+"\\n";
+   highlight.innerHTML=html+"\n";
   }
   function draw(){tree.replaceChildren();items.forEach(file=>{const btn=document.createElement("button");btn.type="button";btn.className="yd-file";btn.textContent=(file.kind==="folder"?"▸ ":"")+file.name;btn.style.paddingLeft=(12+Math.max(0,file.path.split("/").length-1)*15)+"px";btn.addEventListener("click",()=>{if(file.kind==="folder"){activeFolder=file.path+"/";tree.querySelectorAll(".yd-file").forEach(n=>n.classList.remove("active"));btn.classList.add("active");$("#yd-save-state",desk).textContent="Folder: "+file.path;return;}activeFolder=file.path.includes("/")?file.path.split("/").slice(0,-1).join("/")+"/":"";active=file;$("#yd-empty",desk).hidden=true;$("#yd-editor",desk).hidden=false;$("#yd-filename",desk).textContent=file.path;$("#yd-language",desk).textContent=lang(file.name);code.value=file.content||"";dirty=false;status.textContent="Saved";saveState.textContent="Saved";paintCode();draw();});if(active?.id===file.id)btn.classList.add("active");tree.append(btn);});}
  async function save(){if(!active)return;const r=await supabase.from("yukou_blog_files").update({content:code.value,updated_at:new Date().toISOString()}).eq("id",active.id).eq("blog_id",blog.id);if(r.error){status.textContent=r.error.message;return;}active.content=code.value;dirty=false;status.textContent="Saved";saveState.textContent="Saved";}
