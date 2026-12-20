@@ -54,6 +54,21 @@ async function supabaseRows(env, table, params) {
   return response.json();
 }
 
+function normalizeStoragePath(value) {
+  let path = String(value || "").trim();
+  const marker = "/storage/v1/object/public/website-assets/";
+  const markerIndex = path.lastIndexOf(marker);
+  if (markerIndex >= 0) path = path.slice(markerIndex + marker.length);
+  else if (/^https?:\/\//i.test(path)) {
+    try {
+      const parsed = new URL(path);
+      const index = parsed.pathname.lastIndexOf(marker);
+      if (index >= 0) path = parsed.pathname.slice(index + marker.length);
+    } catch { return ""; }
+  }
+  return path.replace(/^\/+/, "").split("/").filter(segment => segment && segment !== "." && segment !== "..").join("/");
+}
+
 function replaceAssetPaths(source, assets) {
   let result = source || "";
   for (const asset of assets) {
@@ -80,7 +95,7 @@ function buildDocument(blog, page, files, posts, template) {
     .map(file => ({
       path: file.path,
       name: file.name,
-      url: `${blog.storageBase}/${file.storage_path.split("/").map(encodeURIComponent).join("/")}`
+      url: `${blog.storageBase}/${normalizeStoragePath(file.storage_path).split("/").map(encodeURIComponent).join("/")}`
     }));
 
   const branding = blog.website_theme?.branding || {};
