@@ -306,11 +306,11 @@ async function showRepositoryPreview(blogId,frame){
  if(error){toast("Preview could not load: "+error.message);return;}
  const repository=files||[],index=repository.find(file=>file.path==="index.html"&&file.kind==="file");
  if(!index){toast("Add an index.html file to your repository first.");return;}
- let html=index.content||"",css=repository.filter(file=>file.kind==="file"&&/\\.css$/i.test(file.name)).map(file=>file.content||"").join("\\n\\n"),js=repository.filter(file=>file.kind==="file"&&/\\.js$/i.test(file.name)).map(file=>file.content||"").join("\\n\\n");
+ let html=index.content||"",css=repository.filter(file=>file.kind==="file"&&/\.css$/i.test(file.name)).map(file=>file.content||"").join("\n\n"),js=repository.filter(file=>file.kind==="file"&&/\.js$/i.test(file.name)).map(file=>file.content||"").join("\n\n");
  for(const asset of repository.filter(file=>file.kind==="image"&&file.storage_path)){const url=supabase.storage.from("website-assets").getPublicUrl(asset.storage_path).data.publicUrl;for(const path of [asset.path,"./"+asset.path,"/"+asset.path]){html=html.split(path).join(url);css=css.split(path).join(url);js=js.split(path).join(url);}}
- const clean=value=>String(value||"").replace(/^\\.\\//,"").replace(/^\\//,"");
- html=html.replace(/<link\\b[^>]*href=(["'])(.*?)\\1[^>]*>/gi,(tag,q,href)=>repository.some(file=>file.kind==="file"&&/\\.css$/i.test(file.name)&&(file.path===clean(href)||file.name===clean(href)))?"":tag);
- html=html.replace(/<script\\b[^>]*src=(["'])(.*?)\\1[^>]*>\\s*<\\/script\\s*>/gi,(tag,q,src)=>repository.some(file=>file.kind==="file"&&/\\.js$/i.test(file.name)&&(file.path===clean(src)||file.name===clean(src)))?"":tag);
+ const clean=value=>String(value||"").replace(/^\.\//,"").replace(/^\//,"");
+ html=html.replace(/<link\b[^>]*href=(["'])(.*?)\1[^>]*>/gi,(tag,q,href)=>repository.some(file=>file.kind==="file"&&/\.css$/i.test(file.name)&&(file.path===clean(href)||file.name===clean(href)))?"":tag);
+ html=html.replace(/<script\b[^>]*src=(["'])(.*?)\1[^>]*>\s*<\/script\s*>/gi,(tag,q,src)=>repository.some(file=>file.kind==="file"&&/\.js$/i.test(file.name)&&(file.path===clean(src)||file.name===clean(src)))?"":tag);
  frame.srcdoc=makeWebsiteDocument({editor_mode:"code",title:blog?.title||"My website",source_html:html,source_css:css,source_js:js},null);
 }
 function showWebsitePreview(page,chosen){const d=$("#preview-dialog"),f=$("#website-preview");if(!d||!f){toast("Preview is not available in this browser.");return;}f.srcdoc=makeWebsiteDocument(page,chosen);d.showModal();}
