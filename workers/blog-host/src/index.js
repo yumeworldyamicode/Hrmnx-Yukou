@@ -136,7 +136,7 @@ function buildDocument(blog, page, files, posts, template) {
   }
 
   const title = escapeHtml(blog.title || page?.title || "Yukou website");
-  const extras = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${favicon}<title>${title}</title><style>${pageCss.replace(/<\/style/gi, "<\\/style")}</style>`;
+  const extras = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${favicon}<title>${title}</title><style>${pageCss.replace(/<\/style/gi, "<\/style")}</style>`;
   let document = html;
   if (/<html[\s>]/i.test(document)) {
     if (/<head[\s>]/i.test(document)) document = document.replace(/<head([^>]*)>/i, match => match + extras);
@@ -145,7 +145,7 @@ function buildDocument(blog, page, files, posts, template) {
     document = `<!doctype html><html lang="en"><head>${extras}</head><body>${document}</body></html>`;
   }
   if (pageJs) {
-    const safeJs = pageJs.replace(/<\/script/gi, "<\\/script");
+    const safeJs = pageJs.replace(/<\/script/gi, "<\/script");
     document = /<\/body>/i.test(document)
       ? document.replace(/<\/body>/i, `<script>${safeJs}</script></body>`)
       : document + `<script>${safeJs}</script>`;
@@ -154,8 +154,8 @@ function buildDocument(blog, page, files, posts, template) {
   const protection = blog.website_theme?.right_click_protection;
   if (protection?.enabled) {
     const message = JSON.stringify(String(protection.message || "Please keep my website code private. Thank you!").slice(0, 500)).replace(/</g, "\\\\u003c");
-    const handler = `<script>(function(){var message=${message};document.addEventListener("contextmenu",function(event){event.preventDefault();if(document.getElementById("yukou-right-click-notice"))return;var overlay=document.createElement("div");overlay.id="yukou-right-click-notice";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.style.cssText="position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.62);font:16px/1.5 system-ui,sans-serif";var card=document.createElement("div");card.style.cssText="max-width:420px;width:100%;padding:28px;border-radius:16px;background:#fff;color:#222;box-shadow:0 18px 70px rgba(0,0,0,.28);text-align:center";var text=document.createElement("p");text.textContent=message;text.style.cssText="margin:0 0 20px;white-space:pre-wrap";var close=document.createElement("button");close.type="button";close.textContent="Close";close.style.cssText="border:0;border-radius:999px;padding:10px 22px;background:#222;color:#fff;font:inherit;cursor:pointer";close.addEventListener("click",function(){overlay.remove()});overlay.addEventListener("click",function(e){if(e.target===overlay)overlay.remove()});card.append(text,close);overlay.append(card);document.body.append(overlay);close.focus()},{capture:true});})();<\\/script>`;
-    document = /<\\/body>/i.test(document) ? document.replace(/<\\/body>/i, handler + "</body>") : document + handler;
+    const handler = `<script>(function(){var message=${message};document.addEventListener("contextmenu",function(event){event.preventDefault();if(document.getElementById("yukou-right-click-notice"))return;var overlay=document.createElement("div");overlay.id="yukou-right-click-notice";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.style.cssText="position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.62);font:16px/1.5 system-ui,sans-serif";var card=document.createElement("div");card.style.cssText="max-width:420px;width:100%;padding:28px;border-radius:16px;background:#fff;color:#222;box-shadow:0 18px 70px rgba(0,0,0,.28);text-align:center";var text=document.createElement("p");text.textContent=message;text.style.cssText="margin:0 0 20px;white-space:pre-wrap";var close=document.createElement("button");close.type="button";close.textContent="Close";close.style.cssText="border:0;border-radius:999px;padding:10px 22px;background:#222;color:#fff;font:inherit;cursor:pointer";close.addEventListener("click",function(){overlay.remove()});overlay.addEventListener("click",function(e){if(e.target===overlay)overlay.remove()});card.append(text,close);overlay.append(card);document.body.append(overlay);close.focus()},{capture:true});})();<\/script>`;
+    document = /<\/body>/i.test(document) ? document.replace(/<\/body>/i, handler + "</body>") : document + handler;
   }
   return document;
 }
