@@ -416,14 +416,35 @@ async function renderPublicBlog(username){
  if(!owner){main.innerHTML='<section class="public-blog-error"><h1>This little corner could not be found.</h1><p>The username may not exist, or the website is not public yet.</p><a href="/">Back to Yukou</a></section>';return;}
  const {data:b}=await supabase.from("yukou_blogs").select("id,title,description,template_id,website_theme").eq("owner_id",owner.user_id).eq("visibility","public").eq("publication_status","published").maybeSingle();
  if(!b){main.innerHTML='<section class="public-blog-error"><h1>This website is not public yet.</h1><p>Come back when its owner has published it.</p><a href="/">Back to Yukou</a></section>';return;}blog=b;
+ const {data:files,error:filesError}=await supabase.from("yukou_blog_files").select("path,name,kind,content,storage_path").eq("blog_id",b.id).order("path");
+ if(filesError){main.innerHTML='<section class="public-blog-error"><h1>This website could not be loaded.</h1><p>The blog repository could not be read. Please try again later.</p><a href="/">Back to Yukou</a></section>';console.error("Yukou repository load failed:",filesError);return;}
+ const repository=files||[],indexFile=repository.find(file=>file.path==="index.html"&&file.kind==="file");
  const {data:page}=await supabase.from("yukou_blog_pages").select("id,title,editor_mode,content,source_html,source_css,source_js").eq("blog_id",b.id).eq("path","/").eq("publication_status","published").maybeSingle();
  const {data:chosen}=b.template_id?await supabase.from("yukou_templates").select("name,category,preview_color,config").eq("id",b.template_id).maybeSingle():{data:null};
  const {data:posts}=await supabase.from("yukou_blog_posts").select("title,excerpt,content,published_at").eq("blog_id",b.id).eq("publication_status","published").order("published_at",{ascending:false}).limit(20);
  const frame=document.createElement("iframe");frame.className="public-blog-frame";frame.title=b.title;frame.setAttribute("sandbox","allow-scripts");
  const postMarkup=(posts||[]).map(post=>'<article class="yukou-public-post"><h2>'+escapeHTML(post.title)+'</h2><p>'+escapeHTML(post.excerpt||"")+'</p><div>'+escapeHTML((post.content?.blocks||[]).map(block=>block.text||"").join("\\n\\n")).replace(/\\n/g,"<br>")+'</div></article>').join("");
  const postStyles='<style>.yukou-public-post{max-width:760px;margin:26px auto;padding:24px;border:1px solid #ddd;border-radius:16px;background:#fff;color:#222;font:15px/1.7 Georgia,serif}.yukou-public-post h2{margin-top:0;font-size:26px}.yukou-public-post p{color:#666}</style>';
- frame.srcdoc=makeWebsiteDocument(page||{editor_mode:"visual"},chosen).replace("</body>",postStyles+'<section class="yukou-posts">'+postMarkup+'</section></body>');main.replaceChildren(frame);
-}async function loadDiscoverFeed(){
+ let pageToRender=page||{editor_mode:"visual"};
+ if(indexFile){
+  let html=indexFile.content||"";
+  let css=repository.filter(file=>file.kind==="file"&&/\\.css$/i.test(file.name)).map(file=>file.content||"").join("\\n\\n");
+  let js=repository.filter(file=>file.kind==="file"&&/\\.js$/i.test(file.name)).map(file=>file.content||"").join("\\n\\n");
+  for(const asset of repository.filter(file=>file.kind==="image"&&file.storage_path)){
+   const publicUrl=supabase.storage.from("website-assets").getPublicUrl(asset.storage_path).data.publicUrl;
+   html=html.split(asset.path).join(publicUrl);
+   css=css.split(asset.path).join(publicUrl);
+   js=js.split(asset.path).join(publicUrl);
+  }
+  html=html.replace(/<link\\b[^>]*href=(["'])(.*?)\\1[^>]*>/gi,(tag,q,href)=>repository.some(file=>file.kind==="file"&&/\\.css$/i.test(file.name)&&(file.path===href||file.name===href))?"":tag);
+  html=html.replace(/<script\\b[^>]*src=(["'])(.*?)\\1[^>]*>\\s*<\\/script\\s*>/gi,(tag,q,src)=>repository.some(file=>file.kind==="file"&&/\\.js$/i.test(file.name)&&(file.path===src||file.name===src))?"":tag);
+  pageToRender={editor_mode:"code",title:b.title,source_html:html,source_css:css,source_js:js};
+ }
+ let documentHtml=makeWebsiteDocument(pageToRender,chosen);
+ if(!indexFile&&postMarkup)documentHtml=documentHtml.replace("</body>",postStyles+'<section class="yukou-posts">'+postMarkup+'</section></body>');
+ frame.srcdoc=documentHtml;main.replaceChildren(frame);
+}
+async function loadDiscoverFeed(){
  const targets=[$("#discover-blog-feed"),$("#discover-all-feed")].filter(Boolean);if(!targets.length)return;
  const {data:blogs,error}=await supabase.from("yukou_blogs").select("id,title,description,owner_id,published_at").eq("visibility","public").eq("publication_status","published").order("published_at",{ascending:false}).limit(12);const cards=[];
  if(!error&&blogs?.length){const ids=[...new Set(blogs.map(x=>x.owner_id))];const {data:profiles}=await supabase.from("yukou_profiles").select("user_id,username,display_name,avatar_url").in("user_id",ids);const map=new Map((profiles||[]).map(x=>[x.user_id,x]));
