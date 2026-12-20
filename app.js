@@ -348,7 +348,23 @@ async function renderDashboard(host){
   const theme={...(dashboardBlog.website_theme||{}),right_click_protection:{enabled:$("#right-click-enabled",panel).checked,message:$("#right-click-message",panel).value.trim().slice(0,500)||"Please keep my website code private. Thank you!"}};
   const saved=await supabase.from("yukou_blogs").update({website_theme:theme}).eq("id",dashboardBlog.id).eq("owner_id",dashboardUserId);
   if(saved.error){status.textContent=saved.error.message;button.disabled=false;return;}
-  dashboardBlog.website_theme=theme;blog.website_theme=theme;status.textContent="Right-click settings saved.";button.disabled=false;
+  dashboardBlog.website_theme=theme;blog.website_theme=theme;
+  const cssStarter=`/* Yukou right-click notice
+   * Customize these styles to match your website.
+   */
+.yukou-right-click-overlay{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.62);font:16px/1.5 system-ui,sans-serif}
+.yukou-right-click-card{max-width:420px;width:100%;padding:28px;border-radius:16px;background:#fff;color:#222;box-shadow:0 18px 70px rgba(0,0,0,.28);text-align:center}
+.yukou-right-click-message{margin:0 0 20px;white-space:pre-wrap}
+.yukou-right-click-close{border:0;border-radius:999px;padding:10px 22px;background:#222;color:#fff;font:inherit;cursor:pointer}
+.yukou-right-click-close:hover{opacity:.82}
+`;
+  const existingCss=await supabase.from("yukou_blog_files").select("id").eq("blog_id",dashboardBlog.id).eq("path","right-click.css").maybeSingle();
+  if(!existingCss.data){
+   const created=await supabase.from("yukou_blog_files").insert({blog_id:dashboardBlog.id,path:"right-click.css",name:"right-click.css",kind:"file",content:cssStarter});
+   if(created.error){status.textContent="Settings saved, but right-click.css could not be created: "+created.error.message;button.disabled=false;return;}
+  }
+  status.textContent="Right-click settings saved. Edit right-click.css in Blog Desktop to customize the popup.";
+  button.disabled=false;
  });
  const msg=$("#branding-message",panel);
  for(const [input,key] of [["website-logo-file","logo_url"],["website-favicon-file","favicon_url"]])$("#"+input,panel).addEventListener("change",async e=>{
