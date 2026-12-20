@@ -220,6 +220,7 @@ function renderTemplates() {
 }
 function renderStudio(selectedKey="") {
   const host=$("#blog-studio-content"); if(!host)return;
+  if(blog&&host.dataset.blog===blog.id)return;
   host.replaceChildren();
   if(!user) {
     const panel=document.createElement("div");panel.className="studio-gate";
@@ -398,7 +399,9 @@ function yukouSlug(value){return String(value||"").toLowerCase().normalize("NFKD
 
 
 async function renderOCStudio(){
- const host=$("#oc-studio-content");if(!host)return;host.replaceChildren();
+ const host=$("#oc-studio-content");if(!host)return;
+ if(user&&host.dataset.owner===user.id)return;
+ host.replaceChildren();
  if(!user){const gate=document.createElement("div");gate.className="studio-gate";gate.innerHTML="<h2>Your characters start here.</h2><p>Sign in to create characters and universes. New work is private until you choose to publish it.</p>";const b=document.createElement("button");b.className="button button-dark";b.textContent="Sign in to continue";b.addEventListener("click",openAuth);gate.append(b);host.append(gate);return;}
  const heading=document.createElement("div");heading.className="oc-studio-heading";heading.innerHTML="<h2>Your creative worlds</h2><p>Make a universe, add characters, and connect the people who belong in it.</p>";host.append(heading);
  const workspace=document.createElement("div");workspace.className="oc-workspace";host.append(workspace);
@@ -430,7 +433,7 @@ async function renderOCStudio(){
  $("#universe-form",up).addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,v=new FormData(form),msg=$(".form-message",form),button=$('button[type="submit"]',form);button.disabled=true;msg.textContent="Saving universe…";const {error}=await supabase.from("yukou_universes").insert({owner_id:user.id,title:String(v.get("title")).trim(),slug:yukouSlug(v.get("title")),description:String(v.get("description")).trim(),visibility:v.get("visibility"),publication_status:v.get("publication_status")});button.disabled=false;if(error){msg.textContent=error.message;return;}form.reset();msg.textContent="Universe created.";await load();});
  $("#character-form",cp).addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,v=new FormData(form),msg=$(".form-message",form),button=$('button[type="submit"]',form);button.disabled=true;msg.textContent="Saving character…";const {data,error}=await supabase.from("yukou_characters").insert({owner_id:user.id,display_name:String(v.get("display_name")).trim(),slug:yukouSlug(v.get("display_name")),pronouns:String(v.get("pronouns")).trim(),age_label:String(v.get("age_label")).trim(),summary:String(v.get("summary")).trim(),personality:String(v.get("personality")).trim(),backstory:String(v.get("backstory")).trim(),visibility:v.get("visibility"),publication_status:v.get("publication_status")}).select("id").single();if(!error&&v.get("universe_id")){const link=await supabase.from("yukou_universe_characters").insert({owner_id:user.id,universe_id:v.get("universe_id"),character_id:data.id});if(link.error){button.disabled=false;msg.textContent="Character saved, but universe link failed: "+link.error.message;await load();return;}}button.disabled=false;if(error){msg.textContent=error.message;return;}form.reset();msg.textContent="Character created.";await load();});
  $("#relationship-form",rp).addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,v=new FormData(form),msg=$(".form-message",form),button=$('button[type="submit"]',form);if(v.get("source_character_id")===v.get("target_character_id")){msg.textContent="Choose two different characters.";return;}button.disabled=true;msg.textContent="Connecting characters…";const {error}=await supabase.from("yukou_character_relationships").insert({owner_id:user.id,source_character_id:v.get("source_character_id"),target_character_id:v.get("target_character_id"),label:String(v.get("label")).trim(),description:String(v.get("description")).trim()});button.disabled=false;if(error){msg.textContent=error.message;return;}form.reset();msg.textContent="Relationship saved.";await load();});
- await load();
+ await load();host.dataset.owner=user.id;
 }
 async function renderPostManager(panel){
  const section=document.createElement("section");section.className="post-manager";section.innerHTML='<div class="oc-panel-heading"><h3>Blog posts</h3><span class="oc-count" id="blog-post-count">0</span></div><form id="blog-post-form" class="post-form"><label>Post title<input name="title" maxlength="180" required placeholder="A new entry"></label><label>URL slug<input name="slug" maxlength="120" required placeholder="a-new-entry"></label><label>Short excerpt<textarea name="excerpt" rows="2" maxlength="400" placeholder="A short introduction"></textarea></label><label>Post content<textarea name="body" rows="7" maxlength="20000" placeholder="Write your entry here…"></textarea></label><label class="inline-check"><input name="publish" type="checkbox"> Publish this post</label><button class="button button-dark" type="submit">Save post</button><button class="button button-light" id="cancel-post-edit" type="button" hidden>Cancel edit</button><p class="form-message" role="status"></p></form><div class="post-list" id="blog-post-list"></div>';
