@@ -212,3 +212,14 @@ body,button,input,textarea,select{font-family:"Fustat",sans-serif!important;font
 .yukou-desktop .yd-token-value{color:#fcd34d!important}
 .yukou-desktop .yd-token-key{color:#c4b5fd!important;font-weight:700}
 .yukou-desktop .yd-token-comment{color:#94a3b8!important;font-style:italic}
+
+
+/* Repository desktop: code and preview are sibling workspace tabs. */
+.yukou-desktop .yd-main{position:relative;overflow:hidden}
+.yd-workspace-tabs{height:48px;flex:0 0 48px;display:flex;align-items:stretch;gap:4px;padding:0 16px;border-bottom:1.5px solid #000;background:#f7f7f7}
+.yd-workspace-tab{position:relative;min-width:112px;padding:0 17px;border:0;border-bottom:3px solid transparent;background:transparent;color:#555;font:700 12px "Fustat",sans-serif;cursor:pointer}
+.yd-workspace-tab:hover{color:#000;background:#eee}
+.yd-workspace-tab.active{color:#000;border-bottom-color:#000;background:#fff}
+.yd-preview-frame{display:block;flex:1;width:100%;height:100%;min-height:0;border:0;background:#fff}
+.yd-preview-frame[hidden]{display:none}
+@media(max-width:680px){.yd-workspace-tabs{height:43px;flex-basis:43px;padding:0 8px}.yd-workspace-tab{min-width:96px;padding:0 12px}}
