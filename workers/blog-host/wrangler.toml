@@ -7,5 +7,5 @@ workers_dev = false
 SUPABASE_URL = "https://bftgnubawqwvpbqkldpm.supabase.co"
 
 [[routes]]
-pattern = "blogs.yukou.hrmnx.site/*"
+pattern = "blogs.hrmnx.site/*"
 zone_name = "hrmnx.site"
