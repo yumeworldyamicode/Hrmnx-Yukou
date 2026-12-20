@@ -390,7 +390,57 @@ async function openBlogDesktop(homePage){
    }
    highlight.innerHTML=html+"\n";
   }
-  function draw(){tree.replaceChildren();items.forEach(file=>{const row=document.createElement("div");row.className="yd-file-row";row.style.display="flex";row.style.alignItems="center";row.style.gap="4px";const btn=document.createElement("button");btn.type="button";btn.className="yd-file";btn.textContent=(file.kind==="folder"?"▸ ":"")+file.name;btn.style.flex="1";btn.style.minWidth="0";btn.style.textAlign="left";btn.style.paddingLeft=(12+Math.max(0,file.path.split("/").length-1)*15)+"px";btn.addEventListener("click",()=>{if(file.kind==="folder"){activeFolder=file.path+"/";tree.querySelectorAll(".yd-file").forEach(n=>n.classList.remove("active"));btn.classList.add("active");saveState.textContent="Folder: "+file.path;return;}activeFolder=file.path.includes("/")?file.path.split("/").slice(0,-1).join("/")+"/":"";active=file;$("#yd-empty",desk).hidden=true;$("#yd-editor",desk).hidden=false;$("#yd-filename",desk).textContent=file.path;$("#yd-language",desk).textContent=lang(file.name);code.value=file.content||"";dirty=false;status.textContent="Saved";saveState.textContent="Saved";paintCode();draw();});if(active?.id===file.id)btn.classList.add("active");const rename=document.createElement("button");rename.type="button";rename.textContent="Rename";rename.title="Rename "+file.name;rename.style.cssText="font-size:11px;padding:4px 6px";rename.addEventListener("click",()=>renameEntry(file));const remove=document.createElement("button");remove.type="button";remove.textContent="Delete";remove.title="Delete "+file.name;remove.style.cssText="font-size:11px;padding:4px 6px";remove.addEventListener("click",()=>deleteEntry(file));row.append(btn,rename,remove);tree.append(row);});}
+  function draw(){
+   tree.replaceChildren();
+   items.forEach(file=>{
+    const row=document.createElement("div");
+    row.className="yd-file-row";
+    const open=document.createElement("button");
+    open.type="button";
+    open.className="yd-file";
+    open.textContent=(file.kind==="folder"?"▸ ":"")+file.name;
+    open.style.paddingLeft=(12+Math.max(0,file.path.split("/").length-1)*15)+"px";
+    open.addEventListener("click",()=>{
+     if(file.kind==="folder"){
+      activeFolder=file.path+"/";
+      tree.querySelectorAll(".yd-file").forEach(node=>node.classList.remove("active"));
+      open.classList.add("active");
+      saveState.textContent="Folder: "+file.path;
+      return;
+     }
+     activeFolder=file.path.includes("/")?file.path.split("/").slice(0,-1).join("/")+"/":"";
+     active=file;
+     $("#yd-empty",desk).hidden=true;
+     $("#yd-editor",desk).hidden=false;
+     $("#yd-filename",desk).textContent=file.path;
+     $("#yd-language",desk).textContent=lang(file.name);
+     code.value=file.content||"";
+     dirty=false;
+     status.textContent="Saved";
+     saveState.textContent="Saved";
+     paintCode();
+     draw();
+    });
+    if(active?.id===file.id)open.classList.add("active");
+    const actions=document.createElement("div");
+    actions.className="yd-file-actions";
+    const rename=document.createElement("button");
+    rename.type="button";
+    rename.className="yd-file-action";
+    rename.textContent="Rename";
+    rename.setAttribute("aria-label","Rename "+file.name);
+    rename.addEventListener("click",event=>{event.stopPropagation();renameEntry(file);});
+    const remove=document.createElement("button");
+    remove.type="button";
+    remove.className="yd-file-action yd-file-delete";
+    remove.textContent="Delete";
+    remove.setAttribute("aria-label","Delete "+file.name);
+    remove.addEventListener("click",event=>{event.stopPropagation();deleteEntry(file);});
+    actions.append(rename,remove);
+    row.append(open,actions);
+    tree.append(row);
+   });
+  }
  async function save(){if(!active)return;const r=await supabase.from("yukou_blog_files").update({content:code.value,updated_at:new Date().toISOString()}).eq("id",active.id).eq("blog_id",blog.id);if(r.error){status.textContent=r.error.message;return;}active.content=code.value;dirty=false;status.textContent="Saved";saveState.textContent="Saved";}
  code.addEventListener("input",()=>{dirty=true;status.textContent="Unsaved changes";saveState.textContent="Unsaved changes";paintCode();});
  code.addEventListener("scroll",()=>{highlight.scrollTop=code.scrollTop;highlight.scrollLeft=code.scrollLeft;});
