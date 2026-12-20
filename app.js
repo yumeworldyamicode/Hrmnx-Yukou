@@ -423,21 +423,21 @@ async function renderPublicBlog(username){
  const {data:chosen}=b.template_id?await supabase.from("yukou_templates").select("name,category,preview_color,config").eq("id",b.template_id).maybeSingle():{data:null};
  const {data:posts}=await supabase.from("yukou_blog_posts").select("title,excerpt,content,published_at").eq("blog_id",b.id).eq("publication_status","published").order("published_at",{ascending:false}).limit(20);
  const frame=document.createElement("iframe");frame.className="public-blog-frame";frame.title=b.title;frame.setAttribute("sandbox","allow-scripts");
- const postMarkup=(posts||[]).map(post=>'<article class="yukou-public-post"><h2>'+escapeHTML(post.title)+'</h2><p>'+escapeHTML(post.excerpt||"")+'</p><div>'+escapeHTML((post.content?.blocks||[]).map(block=>block.text||"").join("\\n\\n")).replace(/\\n/g,"<br>")+'</div></article>').join("");
+ const postMarkup=(posts||[]).map(post=>'<article class="yukou-public-post"><h2>'+escapeHTML(post.title)+'</h2><p>'+escapeHTML(post.excerpt||"")+'</p><div>'+escapeHTML((post.content?.blocks||[]).map(block=>block.text||"").join("\n\n")).replace(/\n/g,"<br>")+'</div></article>').join("");
  const postStyles='<style>.yukou-public-post{max-width:760px;margin:26px auto;padding:24px;border:1px solid #ddd;border-radius:16px;background:#fff;color:#222;font:15px/1.7 Georgia,serif}.yukou-public-post h2{margin-top:0;font-size:26px}.yukou-public-post p{color:#666}</style>';
  let pageToRender=page||{editor_mode:"visual"};
  if(indexFile){
   let html=indexFile.content||"";
-  let css=repository.filter(file=>file.kind==="file"&&/\\.css$/i.test(file.name)).map(file=>file.content||"").join("\\n\\n");
-  let js=repository.filter(file=>file.kind==="file"&&/\\.js$/i.test(file.name)).map(file=>file.content||"").join("\\n\\n");
+  let css=repository.filter(file=>file.kind==="file"&&/\.css$/i.test(file.name)).map(file=>file.content||"").join("\n\n");
+  let js=repository.filter(file=>file.kind==="file"&&/\.js$/i.test(file.name)).map(file=>file.content||"").join("\n\n");
   for(const asset of repository.filter(file=>file.kind==="image"&&file.storage_path)){
    const publicUrl=supabase.storage.from("website-assets").getPublicUrl(asset.storage_path).data.publicUrl;
    html=html.split(asset.path).join(publicUrl);
    css=css.split(asset.path).join(publicUrl);
    js=js.split(asset.path).join(publicUrl);
   }
-  html=html.replace(/<link\\b[^>]*href=(["'])(.*?)\\1[^>]*>/gi,(tag,q,href)=>repository.some(file=>file.kind==="file"&&/\\.css$/i.test(file.name)&&(file.path===href||file.name===href))?"":tag);
-  html=html.replace(/<script\\b[^>]*src=(["'])(.*?)\\1[^>]*>\\s*<\\/script\\s*>/gi,(tag,q,src)=>repository.some(file=>file.kind==="file"&&/\\.js$/i.test(file.name)&&(file.path===src||file.name===src))?"":tag);
+  html=html.replace(/<link\b[^>]*href=(["'])(.*?)\1[^>]*>/gi,(tag,q,href)=>repository.some(file=>file.kind==="file"&&/\.css$/i.test(file.name)&&(file.path===href||file.name===href))?"":tag);
+  html=html.replace(/<script\b[^>]*src=(["'])(.*?)\1[^>]*>\s*<\/script\s*>/gi,(tag,q,src)=>repository.some(file=>file.kind==="file"&&/\.js$/i.test(file.name)&&(file.path===src||file.name===src))?"":tag);
   pageToRender={editor_mode:"code",title:b.title,source_html:html,source_css:css,source_js:js};
  }
  let documentHtml=makeWebsiteDocument(pageToRender,chosen);
