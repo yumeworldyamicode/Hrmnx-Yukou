@@ -260,3 +260,12 @@ body,button,input,textarea,select{font-family:"Fustat",sans-serif!important;font
 .yukou-desktop .yd-code-wrap{background:#11151d!important;color:#e6edf7}
 .yukou-desktop .yd-code-wrap textarea{box-sizing:border-box!important;padding:22px 24px!important;font:14px/1.65 "SFMono-Regular",Consolas,"Liberation Mono",monospace!important;letter-spacing:0!important;tab-size:2;color:#e6edf7!important;-webkit-text-fill-color:#e6edf7!important;background:#11151d!important;caret-color:#fff!important;white-space:pre;overflow:auto;outline:none!important;resize:none}
 .yukou-desktop .yd-code-wrap textarea::selection{background:rgba(125,170,255,.32)!important}
+
+
+/* Custom right-click notice settings */
+.right-click-panel{display:grid;gap:12px}
+.right-click-panel>p{margin:0;color:var(--muted,#777)}
+.right-click-panel>label:not(.right-click-toggle){display:grid;gap:7px;font-weight:600}
+.right-click-panel textarea{width:100%;min-height:84px;resize:vertical;border:1px solid var(--line,#ddd);border-radius:12px;padding:12px;font:inherit;background:var(--surface,#fff);color:inherit}
+.right-click-toggle{display:flex;align-items:center;gap:10px;font-weight:600}
+.right-click-toggle input{width:18px;height:18px;accent-color:var(--ink,#222)}
