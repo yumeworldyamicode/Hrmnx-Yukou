@@ -432,12 +432,15 @@ async function renderPublicBlog(username){
   let js=repository.filter(file=>file.kind==="file"&&/\.js$/i.test(file.name)).map(file=>file.content||"").join("\n\n");
   for(const asset of repository.filter(file=>file.kind==="image"&&file.storage_path)){
    const publicUrl=supabase.storage.from("website-assets").getPublicUrl(asset.storage_path).data.publicUrl;
-   html=html.split(asset.path).join(publicUrl);
-   css=css.split(asset.path).join(publicUrl);
-   js=js.split(asset.path).join(publicUrl);
+   for(const assetPath of [asset.path,"./"+asset.path,"/"+asset.path]){
+    html=html.split(assetPath).join(publicUrl);
+    css=css.split(assetPath).join(publicUrl);
+    js=js.split(assetPath).join(publicUrl);
+   }
   }
-  html=html.replace(/<link\b[^>]*href=(["'])(.*?)\1[^>]*>/gi,(tag,q,href)=>repository.some(file=>file.kind==="file"&&/\.css$/i.test(file.name)&&(file.path===href||file.name===href))?"":tag);
-  html=html.replace(/<script\b[^>]*src=(["'])(.*?)\1[^>]*>\s*<\/script\s*>/gi,(tag,q,src)=>repository.some(file=>file.kind==="file"&&/\.js$/i.test(file.name)&&(file.path===src||file.name===src))?"":tag);
+  const localPath=value=>String(value||"").replace(/^\.\//,"").replace(/^\//,"");
+  html=html.replace(/<link\b[^>]*href=(["'])(.*?)\1[^>]*>/gi,(tag,q,href)=>repository.some(file=>file.kind==="file"&&/\.css$/i.test(file.name)&&(file.path===localPath(href)||file.name===localPath(href)))?"":tag);
+  html=html.replace(/<script\b[^>]*src=(["'])(.*?)\1[^>]*>\s*<\/script\s*>/gi,(tag,q,src)=>repository.some(file=>file.kind==="file"&&/\.js$/i.test(file.name)&&(file.path===localPath(src)||file.name===localPath(src)))?"":tag);
   pageToRender={editor_mode:"code",title:b.title,source_html:html,source_css:css,source_js:js};
  }
  let documentHtml=makeWebsiteDocument(pageToRender,chosen);
