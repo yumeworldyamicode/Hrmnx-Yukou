@@ -398,7 +398,7 @@ async function renderPublicBlog(username){
 }
 function yukouSlug(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,100)||"untitled";}
 
-function yukouSlug(value){return String(value||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,100)||"untitled";}
+
 async function renderOCStudio(){
  const host=$("#oc-studio-content");if(!host)return;host.replaceChildren();
  if(!user){const gate=document.createElement("div");gate.className="studio-gate";gate.innerHTML="<h2>Your characters start here.</h2><p>Sign in to create characters and universes. New work is private until you choose to publish it.</p>";const b=document.createElement("button");b.className="button button-dark";b.textContent="Sign in to continue";b.addEventListener("click",openAuth);gate.append(b);host.append(gate);return;}
