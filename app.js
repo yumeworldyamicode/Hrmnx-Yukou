@@ -303,10 +303,14 @@ function makeWebsiteDocument(page,chosen){
 }
 function showWebsitePreview(page,chosen){const d=$("#preview-dialog"),f=$("#website-preview");if(!d||!f){toast("Preview is not available in this browser.");return;}f.srcdoc=makeWebsiteDocument(page,chosen);d.showModal();}
 async function renderDashboard(host){
- const {data:page}=await supabase.from("yukou_blog_pages").select("id,path,title,editor_mode,content,source_html,source_css,source_js").eq("blog_id",blog.id).eq("path","/").maybeSingle();
+ if(!host||!user||!profile||!blog){if(host)renderStudio(host);return;}
+ const dashboardBlog=blog,dashboardUserId=user.id;
+ const {data:page,error:pageError}=await supabase.from("yukou_blog_pages").select("id,path,title,editor_mode,content,source_html,source_css,source_js").eq("blog_id",dashboardBlog.id).eq("path","/").maybeSingle();
+ if(pageError){toast(pageError.message);return;}
+ if(!user||user.id!==dashboardUserId||!blog||blog.id!==dashboardBlog.id){if(host)renderStudio(host);return;}
  const panel=document.createElement("section");panel.className="blog-dashboard";
  panel.innerHTML='<div class="blog-dashboard-top"><div><h2></h2><p class="dashboard-url"></p></div><span class="draft-pill"></span></div><section class="branding-panel"><h3>Website identity</h3><p>Logo and favicon for this blog, separate from Yukou platform branding.</p><div class="branding-fields"><label>Logo<input id="website-logo-file" type="file" accept="image/*"></label><label>Favicon<input id="website-favicon-file" type="file" accept="image/*"></label></div><p id="branding-message" class="form-message"></p></section><div class="dashboard-actions"><button class="button button-dark" id="publish-blog" type="button"></button><button class="button button-light" id="open-preview" type="button">Preview website</button><button class="button button-dark" id="open-blog-desktop" type="button">Open blog desktop</button></div><p class="dashboard-note">Manage your blog as a repository of pages, styles, scripts, folders and images.</p>';
- const chosen=templates.find(t=>t.id===blog.template_id)||templates.find(t=>t.template_key===blog.website_theme?.template_key);
+ const chosen=templates.find(t=>t.id===dashboardBlog.template_id)||templates.find(t=>t.template_key===dashboardBlog.website_theme?.template_key)||null;
  $("h2",panel).textContent=blog.title;$(".dashboard-url",panel).textContent="/@"+profile.username;$(".draft-pill",panel).textContent=blog.publication_status==="published"?"Published":"Private draft";
  $("#publish-blog",panel).textContent=blog.publication_status==="published"?"Make website private":"Publish website";$("#publish-blog",panel).addEventListener("click",()=>setPublication(blog.publication_status!=="published"));
  $("#open-preview",panel).addEventListener("click",()=>showWebsitePreview(page||{editor_mode:"visual"},chosen));
@@ -334,15 +338,38 @@ async function openBlogDesktop(homePage){
  document.body.append(desk);
  let active=null,activeFolder="",dirty=false;
  const tree=$("#yd-tree",desk),code=$("#yd-code",desk),status=$("#yd-status",desk),saveState=$("#yd-save-state",desk),highlight=$("#yd-highlight",desk);
- const lang=name=>({html:"HTML",css:"CSS",js:"JavaScript",json:"JSON",md:"Markdown"}[(name.split(".").pop()||"").toLowerCase()]||"Text");
- function paintCode(){
-  let html=escapeHTML(code.value),type=lang(active?.name);
-  if(type==="HTML")html=html.replace(/(&lt;\/?[a-zA-Z][\w-]*|&gt;)/g,'<span class="yd-token-tag">$1</span>').replace(/([a-zA-Z-]+)(=)/g,'<span class="yd-token-attr">$1</span>$2').replace(/(&quot;[^&]*?&quot;)/g,'<span class="yd-token-string">$1</span>');
-  if(type==="CSS")html=html.replace(/([.#]?[a-zA-Z_-][\w-]*)(\s*\{)/g,'<span class="yd-token-selector">$1</span>$2').replace(/([a-zA-Z-]+)(\s*:)/g,'<span class="yd-token-prop">$1</span>$2').replace(/(#[0-9a-fA-F]{3,8}|\b\d+(?:px|rem|em|%)?\b)/g,'<span class="yd-token-value">$1</span>');
-  if(type==="JavaScript")html=html.replace(/\b(const|let|var|function|return|if|else|new|class|async|await|import|export)\b/g,'<span class="yd-token-key">$1</span>').replace(/("[^"]*"|'[^']*')/g,'<span class="yd-token-string">$1</span>');
-  highlight.innerHTML=html+"\n";
- }
- function draw(){tree.replaceChildren();items.forEach(file=>{const btn=document.createElement("button");btn.type="button";btn.className="yd-file";btn.textContent=(file.kind==="folder"?"▸ ":"")+file.name;btn.style.paddingLeft=(12+Math.max(0,file.path.split("/").length-1)*15)+"px";btn.addEventListener("click",()=>{if(file.kind==="folder"){activeFolder=file.path+"/";tree.querySelectorAll(".yd-file").forEach(n=>n.classList.remove("active"));btn.classList.add("active");$("#yd-save-state",desk).textContent="Folder: "+file.path;return;}activeFolder=file.path.includes("/")?file.path.split("/").slice(0,-1).join("/")+"/":"";active=file;$("#yd-empty",desk).hidden=true;$("#yd-editor",desk).hidden=false;$("#yd-filename",desk).textContent=file.path;$("#yd-language",desk).textContent=lang(file.name);code.value=file.content||"";dirty=false;status.textContent="Saved";saveState.textContent="Saved";paintCode();draw();});if(active?.id===file.id)btn.classList.add("active");tree.append(btn);});}
+ const lang=name=>({html:"HTML",css:"CSS",js:"JavaScript",json:"JSON",md:"Markdown"}[(String(name||"").split(".").pop()||"").toLowerCase()]||"Text");
+  const token=(kind,value)=>'<span class="yd-token-'+kind+'">'+value+'</span>';
+  function paintCode(){
+   const source=escapeHTML(code.value),type=lang(active?.name);
+   let html=source;
+   if(type==="HTML"){
+    html=source.replace(/(&lt;!--[\\s\\S]*?--&gt;)|(&lt;\\/?[a-zA-Z][\\w:-]*\\b[^&]*?&gt;)/g,(whole,comment)=>{
+     if(comment)return token("comment",comment);
+     return whole.replace(/^(&lt;\\/?)([a-zA-Z][\\w:-]*)/,(_,open,name)=>open+token("tag",name))
+      .replace(/([\\w:-]+)(=)(&quot;.*?&quot;|[^\\s&]+)/g,(_,name,eq,value)=>token("attr",name)+eq+token("string",value));
+    });
+   }else if(type==="CSS"){
+    html=source.replace(/(\\/\\*[\\s\\S]*?\\*\\/)|(&quot;.*?&quot;)|('[^']*')|([^{}]+)(?=\\{)|([a-z-]+)(?=\\s*:)|(#[0-9a-fA-F]{3,8}|\\b\\d+(?:px|rem|em|%)?\\b)/gi,(whole,comment,doubleString,singleString,selector,property,value)=>{
+     if(comment)return token("comment",comment);
+     if(doubleString||singleString)return token("string",whole);
+     if(selector)return token("selector",selector);
+     if(property)return token("prop",property);
+     if(value)return token("value",value);
+     return whole;
+    });
+   }else if(type==="JavaScript"||type==="JSON"){
+    html=source.replace(/(\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*$)|(&quot;.*?&quot;|'[^']*')|\\b(const|let|var|function|return|if|else|new|class|async|await|import|export|from|default|true|false|null|undefined)\\b|\\b(\\d+(?:\\.\\d+)?)\\b/gm,(whole,comment,stringValue,keyword,number)=>{
+     if(comment)return token("comment",comment);
+     if(stringValue)return token("string",stringValue);
+     if(keyword)return token("key",keyword);
+     if(number)return token("value",number);
+     return whole;
+    });
+   }
+   highlight.innerHTML=html+"\\n";
+  }
+  function draw(){tree.replaceChildren();items.forEach(file=>{const btn=document.createElement("button");btn.type="button";btn.className="yd-file";btn.textContent=(file.kind==="folder"?"▸ ":"")+file.name;btn.style.paddingLeft=(12+Math.max(0,file.path.split("/").length-1)*15)+"px";btn.addEventListener("click",()=>{if(file.kind==="folder"){activeFolder=file.path+"/";tree.querySelectorAll(".yd-file").forEach(n=>n.classList.remove("active"));btn.classList.add("active");$("#yd-save-state",desk).textContent="Folder: "+file.path;return;}activeFolder=file.path.includes("/")?file.path.split("/").slice(0,-1).join("/")+"/":"";active=file;$("#yd-empty",desk).hidden=true;$("#yd-editor",desk).hidden=false;$("#yd-filename",desk).textContent=file.path;$("#yd-language",desk).textContent=lang(file.name);code.value=file.content||"";dirty=false;status.textContent="Saved";saveState.textContent="Saved";paintCode();draw();});if(active?.id===file.id)btn.classList.add("active");tree.append(btn);});}
  async function save(){if(!active)return;const r=await supabase.from("yukou_blog_files").update({content:code.value,updated_at:new Date().toISOString()}).eq("id",active.id).eq("blog_id",blog.id);if(r.error){status.textContent=r.error.message;return;}active.content=code.value;dirty=false;status.textContent="Saved";saveState.textContent="Saved";}
  code.addEventListener("input",()=>{dirty=true;status.textContent="Unsaved changes";saveState.textContent="Unsaved changes";paintCode();});
  code.addEventListener("scroll",()=>{highlight.scrollTop=code.scrollTop;highlight.scrollLeft=code.scrollLeft;});
