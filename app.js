@@ -355,45 +355,63 @@ async function openBlogDesktop(homePage){
  }
  document.getElementById("yukou-desktop")?.remove();
  const desk=document.createElement("section");desk.id="yukou-desktop";desk.className="yukou-desktop";
- desk.innerHTML='<header class="yd-top"><button class="yd-back" type="button">← Back to blog</button><strong>Yukou / '+escapeHTML(blog.title)+'</strong><span id="yd-save-state">Saved</span></header><div class="yd-shell"><aside class="yd-sidebar"><h3>Repository</h3><div id="yd-tree"></div><div class="yd-tools"><button id="yd-new-file" type="button">＋ New file</button><button id="yd-new-folder" type="button">＋ New folder</button><label>＋ Import images<input id="yd-images" type="file" accept="image/*" multiple hidden></label></div></aside><main class="yd-main"><nav class="yd-workspace-tabs" aria-label="Workspace view"><button type="button" class="yd-workspace-tab active" id="yd-code-tab" aria-selected="true">Code editor</button><button type="button" class="yd-workspace-tab" id="yd-preview-tab" aria-selected="false">Preview</button></nav><div class="yd-empty" id="yd-empty"><h2>Your blog repository</h2><p>Select a file to edit or create a new one.</p></div><section id="yd-editor" class="yd-editor" hidden><div class="yd-filebar"><b id="yd-filename"></b><span id="yd-language"></span></div><div class="yd-code-wrap"><pre id="yd-highlight" aria-hidden="true"></pre><textarea id="yd-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div><footer><span id="yd-status">Saved</span><button class="button button-dark" id="yd-save" type="button">Save file</button></footer></section><iframe id="yd-preview-frame" class="yd-preview-frame" title="Live blog preview" sandbox="allow-scripts" hidden></iframe></main></div>';
+ desk.innerHTML='<header class="yd-top"><button class="yd-back" type="button">← Back to blog</button><strong>Yukou / '+escapeHTML(blog.title)+'</strong><span id="yd-save-state">Saved</span></header><div class="yd-shell"><aside class="yd-sidebar"><h3>Repository</h3><div id="yd-tree"></div><div class="yd-tools"><button id="yd-new-file" type="button">＋ New file</button><button id="yd-new-folder" type="button">＋ New folder</button><label>＋ Import images<input id="yd-images" type="file" accept="image/*" multiple hidden></label></div></aside><main class="yd-main"><nav class="yd-workspace-tabs" aria-label="Workspace view"><button type="button" class="yd-workspace-tab active" id="yd-code-tab" aria-selected="true">Code editor</button><button type="button" class="yd-workspace-tab" id="yd-preview-tab" aria-selected="false">Preview</button></nav><div class="yd-empty" id="yd-empty"><h2>Your blog repository</h2><p>Select a file to edit or create a new one.</p></div><section id="yd-editor" class="yd-editor" hidden><div class="yd-filebar"><b id="yd-filename"></b><span id="yd-language"></span></div><div class="yd-code-wrap"><textarea id="yd-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div><footer><span id="yd-status">Saved</span><button class="button button-dark" id="yd-save" type="button">Save file</button></footer></section><iframe id="yd-preview-frame" class="yd-preview-frame" title="Live blog preview" sandbox="allow-scripts" hidden></iframe></main></div>';
  document.body.append(desk);
  let active=null,activeFolder="",dirty=false;
- const tree=$("#yd-tree",desk),code=$("#yd-code",desk),status=$("#yd-status",desk),saveState=$("#yd-save-state",desk),highlight=$("#yd-highlight",desk),previewFrame=$("#yd-preview-frame",desk),codeTab=$("#yd-code-tab",desk),previewTab=$("#yd-preview-tab",desk);
+ const tree=$("#yd-tree",desk),code=$("#yd-code",desk),status=$("#yd-status",desk),saveState=$("#yd-save-state",desk),previewFrame=$("#yd-preview-frame",desk),codeTab=$("#yd-code-tab",desk),previewTab=$("#yd-preview-tab",desk);
  const lang=name=>({html:"HTML",css:"CSS",js:"JavaScript",json:"JSON",md:"Markdown"}[(String(name||"").split(".").pop()||"").toLowerCase()]||"Text");
-  const token=(kind,value)=>'<span class="yd-token-'+kind+'">'+value+'</span>';
-  function paintCode(){
-   const source=escapeHTML(code.value),type=lang(active?.name);
-   let html=source;
-   if(type==="HTML"){
-    html=source.replace(/(&lt;!--[\s\S]*?--&gt;)|(&lt;\/?[a-zA-Z][\w:-]*\b[^&]*?&gt;)/g,(whole,comment)=>{
-     if(comment)return token("comment",comment);
-     return whole.replace(/^(&lt;\/?)([a-zA-Z][\w:-]*)/,(_,open,name)=>open+token("tag",name))
-      .replace(/([\w:-]+)(=)(&quot;.*?&quot;|[^\s&]+)/g,(_,name,eq,value)=>token("attr",name)+eq+token("string",value));
+  function draw(){
+   tree.replaceChildren();
+   items.forEach(file=>{
+    const row=document.createElement("div");
+    row.className="yd-file-row";
+    const open=document.createElement("button");
+    open.type="button";
+    open.className="yd-file";
+    open.textContent=(file.kind==="folder"?"▸ ":"")+file.name;
+    open.style.paddingLeft=(12+Math.max(0,file.path.split("/").length-1)*15)+"px";
+    open.addEventListener("click",()=>{
+     if(file.kind==="folder"){
+      activeFolder=file.path+"/";
+      tree.querySelectorAll(".yd-file").forEach(node=>node.classList.remove("active"));
+      open.classList.add("active");
+      saveState.textContent="Folder: "+file.path;
+      return;
+     }
+     activeFolder=file.path.includes("/")?file.path.split("/").slice(0,-1).join("/")+"/":"";
+     active=file;
+     $("#yd-empty",desk).hidden=true;
+     $("#yd-editor",desk).hidden=false;
+     $("#yd-filename",desk).textContent=file.path;
+     $("#yd-language",desk).textContent=lang(file.name);
+     code.value=file.content||"";
+     dirty=false;
+     status.textContent="Saved";
+     saveState.textContent="Saved";
+     draw();
     });
-   }else if(type==="CSS"){
-    html=source.replace(/(\/\*[\s\S]*?\*\/)|(&quot;.*?&quot;)|('[^']*')|([^{}]+)(?=\{)|([a-z-]+)(?=\s*:)|(#[0-9a-fA-F]{3,8}|\b\d+(?:px|rem|em|%)?\b)/gi,(whole,comment,doubleString,singleString,selector,property,value)=>{
-     if(comment)return token("comment",comment);
-     if(doubleString||singleString)return token("string",whole);
-     if(selector)return token("selector",selector);
-     if(property)return token("prop",property);
-     if(value)return token("value",value);
-     return whole;
-    });
-   }else if(type==="JavaScript"||type==="JSON"){
-    html=source.replace(/(\/\*[\s\S]*?\*\/|\/\/[^\n]*$)|(&quot;.*?&quot;|'[^']*')|\b(const|let|var|function|return|if|else|new|class|async|await|import|export|from|default|true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b/gm,(whole,comment,stringValue,keyword,number)=>{
-     if(comment)return token("comment",comment);
-     if(stringValue)return token("string",stringValue);
-     if(keyword)return token("key",keyword);
-     if(number)return token("value",number);
-     return whole;
-    });
-   }
-   highlight.innerHTML=html+"\n";
+    if(active?.id===file.id)open.classList.add("active");
+    const actions=document.createElement("div");
+    actions.className="yd-file-actions";
+    const rename=document.createElement("button");
+    rename.type="button";
+    rename.className="yd-file-action";
+    rename.textContent="Rename";
+    rename.setAttribute("aria-label","Rename "+file.name);
+    rename.addEventListener("click",event=>{event.stopPropagation();renameEntry(file);});
+    const remove=document.createElement("button");
+    remove.type="button";
+    remove.className="yd-file-action yd-file-delete";
+    remove.textContent="Delete";
+    remove.setAttribute("aria-label","Delete "+file.name);
+    remove.addEventListener("click",event=>{event.stopPropagation();deleteEntry(file);});
+    actions.append(rename,remove);
+    row.append(open,actions);
+    tree.append(row);
+   });
   }
-  function draw(){tree.replaceChildren();items.forEach(file=>{const row=document.createElement("div");row.className="yd-file-row";row.style.display="flex";row.style.alignItems="center";row.style.gap="4px";const btn=document.createElement("button");btn.type="button";btn.className="yd-file";btn.textContent=(file.kind==="folder"?"▸ ":"")+file.name;btn.style.flex="1";btn.style.minWidth="0";btn.style.textAlign="left";btn.style.paddingLeft=(12+Math.max(0,file.path.split("/").length-1)*15)+"px";btn.addEventListener("click",()=>{if(file.kind==="folder"){activeFolder=file.path+"/";tree.querySelectorAll(".yd-file").forEach(n=>n.classList.remove("active"));btn.classList.add("active");saveState.textContent="Folder: "+file.path;return;}activeFolder=file.path.includes("/")?file.path.split("/").slice(0,-1).join("/")+"/":"";active=file;$("#yd-empty",desk).hidden=true;$("#yd-editor",desk).hidden=false;$("#yd-filename",desk).textContent=file.path;$("#yd-language",desk).textContent=lang(file.name);code.value=file.content||"";dirty=false;status.textContent="Saved";saveState.textContent="Saved";paintCode();draw();});if(active?.id===file.id)btn.classList.add("active");const rename=document.createElement("button");rename.type="button";rename.textContent="Rename";rename.title="Rename "+file.name;rename.style.cssText="font-size:11px;padding:4px 6px";rename.addEventListener("click",()=>renameEntry(file));const remove=document.createElement("button");remove.type="button";remove.textContent="Delete";remove.title="Delete "+file.name;remove.style.cssText="font-size:11px;padding:4px 6px";remove.addEventListener("click",()=>deleteEntry(file));row.append(btn,rename,remove);tree.append(row);});}
  async function save(){if(!active)return;const r=await supabase.from("yukou_blog_files").update({content:code.value,updated_at:new Date().toISOString()}).eq("id",active.id).eq("blog_id",blog.id);if(r.error){status.textContent=r.error.message;return;}active.content=code.value;dirty=false;status.textContent="Saved";saveState.textContent="Saved";}
- code.addEventListener("input",()=>{dirty=true;status.textContent="Unsaved changes";saveState.textContent="Unsaved changes";paintCode();});
- code.addEventListener("scroll",()=>{highlight.scrollTop=code.scrollTop;highlight.scrollLeft=code.scrollLeft;});
+ code.addEventListener("input",()=>{dirty=true;status.textContent="Unsaved changes";saveState.textContent="Unsaved changes";});
  $("#yd-save",desk).addEventListener("click",save);function setWorkspaceView(view){const showPreview=view==="preview";codeTab.classList.toggle("active",!showPreview);previewTab.classList.toggle("active",showPreview);codeTab.setAttribute("aria-selected",String(!showPreview));previewTab.setAttribute("aria-selected",String(showPreview));$("#yd-editor",desk).hidden=showPreview||!active;$("#yd-empty",desk).hidden=showPreview||!!active;previewFrame.hidden=!showPreview;if(showPreview)renderRepositoryPreview();}
  function renderRepositoryPreview(){const repository=items.map(file=>({...file,content:active?.id===file.id?code.value:file.content}));const index=repository.find(file=>file.path==="index.html"&&file.kind==="file");if(!index){setPreviewDocument(previewFrame,"<p style='font:16px sans-serif;padding:24px'>Create an index.html file to preview your website.</p>");return;}let html=index.content||"",css=repository.filter(file=>file.kind==="file"&&/\.css$/i.test(file.name)).map(file=>file.content||"").join("\n\n"),js=repository.filter(file=>file.kind==="file"&&/\.js$/i.test(file.name)).map(file=>file.content||"").join("\n\n");for(const asset of repository.filter(file=>file.kind==="image"&&file.storage_path)){const url=supabase.storage.from("website-assets").getPublicUrl(asset.storage_path).data.publicUrl;for(const path of [asset.path,"./"+asset.path,"/"+asset.path,asset.name,"./"+asset.name,"/"+asset.name]){html=html.split(path).join(url);css=css.split(path).join(url);js=js.split(path).join(url);}}const clean=value=>String(value||"").replace(/^\.\//,"").replace(/^\//,"");html=html.replace(/<link\b[^>]*href=(["'])(.*?)\1[^>]*>/gi,(tag,q,href)=>repository.some(file=>file.kind==="file"&&/\.css$/i.test(file.name)&&(file.path===clean(href)||file.name===clean(href)))?"":tag);html=html.replace(/<script\b[^>]*src=(["'])(.*?)\1[^>]*>\s*<\/script\s*>/gi,(tag,q,src)=>repository.some(file=>file.kind==="file"&&/\.js$/i.test(file.name)&&(file.path===clean(src)||file.name===clean(src)))?"":tag);setPreviewDocument(previewFrame,makeWebsiteDocument({editor_mode:"code",title:blog.title,source_html:html,source_css:css,source_js:js},null));}
  codeTab.addEventListener("click",()=>setWorkspaceView("code"));previewTab.addEventListener("click",()=>setWorkspaceView("preview"));
