@@ -15,7 +15,7 @@ export async function renderYukouMusicStudio(){
  ]);
  const err=[p,c,u,links].find(x=>x.error)?.error;
  if(err){$("#clear-playlist-list").textContent="Could not load playlist data: "+err.message;return;}
- const playlists=p.data||[],characters=c.data||[],universes=u.data||[],connections=links.data||[];
+ const playlists=p.data||[],characters=c.data||[],universes=u.data||[];let connections=links.data||[];
  $("#clear-playlist-count").textContent=playlists.length;
  const list=$("#clear-playlist-list");list.replaceChildren();
  if(!playlists.length){list.innerHTML='<p>You do not have a Clear playlist yet. Create one in Clear, then return here.</p><a class="button button-light" href="https://clear.hrmnx.site/" target="_blank" rel="noopener">Open Clear</a>';}
