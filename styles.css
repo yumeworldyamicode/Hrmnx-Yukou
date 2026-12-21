@@ -282,3 +282,12 @@ body,button,input,textarea,select{font-family:"Fustat",sans-serif!important;font
 .music-checks label{display:flex;align-items:center;gap:9px;font-weight:600}.music-checks input{width:auto}
 .music-row-actions{display:flex;gap:8px;margin-top:6px}
 @media(max-width:760px){.music-studio{grid-template-columns:1fr}.music-studio .music-connections-panel{grid-column:auto}}
+
+/* OC artwork gallery */
+.oc-artwork-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin:14px 0}
+.oc-artwork-tile{min-width:0;margin:0;padding:7px;border:1px solid #dedbd6;border-radius:12px;background:#faf9f7;display:grid;gap:7px}
+.oc-artwork-tile img{width:100%;aspect-ratio:1/1;object-fit:contain;background:#f0efed;border-radius:8px}
+.oc-artwork-tile figcaption{font-size:11px;line-height:1.4;overflow-wrap:anywhere;text-transform:capitalize}
+.oc-artwork-tile .button{padding:7px 10px;font-size:11px}
+.oc-artwork-upload{display:grid;gap:10px;padding:13px;border:1px dashed #c9c5bf;border-radius:12px;margin-top:12px}
+.oc-artwork-upload input[type=file]{font-size:12px}
