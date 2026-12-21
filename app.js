@@ -84,6 +84,10 @@ function openAuth() {
     $("#profile-username").value=profile?.username||"";
     $("#profile-bio").value=profile?.bio||"";
     $("#profile-avatar-file").value="";
+    let publicProfileLink=$("#public-creator-profile-link",editor);
+    if(!publicProfileLink){publicProfileLink=document.createElement("a");publicProfileLink.id="public-creator-profile-link";publicProfileLink.className="button button-light";publicProfileLink.target="_blank";publicProfileLink.rel="noopener noreferrer";editor.append(publicProfileLink);}
+    publicProfileLink.href="https://blogs.hrmnx.site/profile/@"+encodeURIComponent(profile?.username||"");
+    publicProfileLink.textContent="View public creator profile ↗";
   }else if(editor)editor.hidden=true;
   $("#auth-dialog").showModal();
 }
