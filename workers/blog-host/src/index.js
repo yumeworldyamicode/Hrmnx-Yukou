@@ -1,3 +1,5 @@
+import { renderPublicCreative } from "./public-creative.js";
+
 const jsonHeaders = { "content-type": "application/json; charset=utf-8" };
 
 function escapeHtml(value = "") {
@@ -166,6 +168,8 @@ export default {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
     }
+    const creativePage = await renderPublicCreative(request, env);
+    if (creativePage) return request.method === "HEAD" ? new Response(null, { status: creativePage.status, headers: creativePage.headers }) : creativePage;
     const match = url.pathname.match(/^\/@([a-z0-9][a-z0-9_-]{2,29})\/?$/i);
     if (!match) return pageResponse("Yukou website not found", "This address does not point to a published Yukou website.");
     const username = match[1].toLowerCase();
