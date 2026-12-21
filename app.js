@@ -1,9 +1,11 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/+esm";
+import { renderYukouMusicStudio } from "./music-studio.js";
 
 const supabase = createClient(
   "https://bftgnubawqwvpbqkldpm.supabase.co",
   "sb_publishable_Uoky_Y8iSnzCu0wOa5_y-w_McGOJcJ4"
 );
+window.yukouSupabase = supabase;
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 let user = null, profile = null, blog = null, templates = [], platformBranding = {}, isPlatformAdmin = false;
@@ -44,6 +46,7 @@ function showView(name, updateHash=true, selectedTemplate="") {
   if(name==="templates")renderTemplates();
   if(name==="settings")renderPlatformSettings();
   if(name==="characters")renderOCStudio();
+  if(name==="playlists")renderYukouMusicStudio();
   if(name==="home"||name==="discover")loadDiscoverFeed();
   if(name==="discover")$("#discover-search")?.focus();
 }
