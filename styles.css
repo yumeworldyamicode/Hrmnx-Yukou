@@ -291,3 +291,6 @@ body,button,input,textarea,select{font-family:"Fustat",sans-serif!important;font
 .oc-artwork-tile .button{padding:7px 10px;font-size:11px}
 .oc-artwork-upload{display:grid;gap:10px;padding:13px;border:1px dashed #c9c5bf;border-radius:12px;margin-top:12px}
 .oc-artwork-upload input[type=file]{font-size:12px}
+
+/* Clear playlist blog embed snippets */
+.music-embed-code{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid #dedede;border-radius:11px;background:#fafafa}.music-embed-code label{font-size:12px;font-weight:700}.music-embed-code textarea{box-sizing:border-box;width:100%;min-width:0;resize:vertical;border:1px solid #d5d5d5;border-radius:8px;padding:9px;background:#fff;color:#333;font:11px/1.5 ui-monospace,monospace}.music-embed-code .button{justify-self:start}
